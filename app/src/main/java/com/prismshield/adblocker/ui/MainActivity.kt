@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Construction
 import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Timeline
@@ -39,10 +40,12 @@ import androidx.core.content.ContextCompat
 import com.prismshield.adblocker.ui.components.FloatingPrismNavBar
 import com.prismshield.adblocker.ui.components.NavTabItem
 import com.prismshield.adblocker.ui.components.PrismAuroraBackground
+import com.prismshield.adblocker.ui.components.YtFocusPinDialog
 import com.prismshield.adblocker.ui.screens.BrowserScreen
 import com.prismshield.adblocker.ui.screens.DashboardScreen
 import com.prismshield.adblocker.ui.screens.DomainsScreen
 import com.prismshield.adblocker.ui.screens.LogsScreen
+import com.prismshield.adblocker.ui.screens.ServicesMonitorScreen
 import com.prismshield.adblocker.ui.screens.ToolboxScreen
 import com.prismshield.adblocker.ui.theme.PrismShieldTheme
 import com.prismshield.adblocker.vpn.PrismVpnService
@@ -59,6 +62,7 @@ class MainActivity : ComponentActivity() {
             PrismShieldTheme {
                 val isVpnRunning by viewModel.repository.isVpnRunning.collectAsState()
                 val bannerMessage by viewModel.statusBanner.collectAsState()
+                val ytPinDialogMode by viewModel.ytPinDialogMode.collectAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 var currentTab by remember { mutableStateOf("shield") }
@@ -109,8 +113,9 @@ class MainActivity : ComponentActivity() {
                         NavTabItem("shield", "Shield", Icons.Rounded.Shield),
                         NavTabItem("browser", "Browser", Icons.Rounded.Public),
                         NavTabItem("domains", "Domains", Icons.Rounded.EditNote),
+                        NavTabItem("services", "Services", Icons.Rounded.Hub),
                         NavTabItem("logs", "Logs", Icons.Rounded.Timeline),
-                        NavTabItem("toolbox", "Toolbox", Icons.Rounded.Construction)
+                        NavTabItem("toolbox", "Tools", Icons.Rounded.Construction)
                     )
                 }
 
@@ -140,7 +145,8 @@ class MainActivity : ComponentActivity() {
                                     onOpenBulkDomains = {
                                         openBulkOnDomains = true
                                         currentTab = "domains"
-                                    }
+                                    },
+                                    onOpenServices = { currentTab = "services" }
                                 )
                                 "browser" -> BrowserScreen(viewModel = viewModel)
                                 "domains" -> DomainsScreen(
@@ -148,6 +154,7 @@ class MainActivity : ComponentActivity() {
                                     openBulkEditorInitially = openBulkOnDomains,
                                     onBulkEditorHandled = { openBulkOnDomains = false }
                                 )
+                                "services" -> ServicesMonitorScreen(viewModel = viewModel)
                                 "logs" -> LogsScreen(viewModel = viewModel)
                                 "toolbox" -> ToolboxScreen(viewModel = viewModel)
                             }
@@ -159,6 +166,16 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.align(Alignment.BottomCenter)
                             )
                         }
+                    }
+
+                    ytPinDialogMode?.let { mode ->
+                        YtFocusPinDialog(
+                            mode = mode,
+                            onDismiss = { viewModel.dismissYtPinDialog() },
+                            onSetupEnable = { p1, p2 -> viewModel.submitSetupPinAndEnable(p1, p2) },
+                            onVerifyDisable = { p1 -> viewModel.submitVerifyPinAndDisable(p1) },
+                            onChangePin = { cur, newP -> viewModel.submitChangeYtPin(cur, newP) }
+                        )
                     }
                 }
             }

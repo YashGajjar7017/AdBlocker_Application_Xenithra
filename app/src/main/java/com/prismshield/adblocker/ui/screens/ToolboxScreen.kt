@@ -268,6 +268,29 @@ fun ToolboxScreen(viewModel: MainViewModel) {
             }
         }
 
+        // 2b. YouTube Focus 10-Digit PIN Lock Settings
+        item {
+            GlassyPrismCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                        Text("YouTube 10-Digit Focus PIN", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PrismColors.TextPrimary)
+                        Text(
+                            "Required to disable YouTube Video Blocker once turned ON",
+                            fontSize = 11.sp,
+                            color = PrismColors.TextSecondary
+                        )
+                    }
+                    OutlinedButton(onClick = { viewModel.openChangeYtPinDialog() }) {
+                        Text("Set / Change PIN", color = PrismColors.PrismMagenta, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+
         // 3. Background Reliability (Auto-Start & Battery Optimization)
         item {
             GlassyPrismCard {

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.prismshield.adblocker.PinAndYoutubeTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-07T14:11:57" hostname="yash-gajjar-Lenovo-E41-55" time="0.006">
+  <properties/>
+  <testcase name="sha256 pin hashing is deterministic and distinguishes pins" classname="com.prismshield.adblocker.PinAndYoutubeTest" time="0.006"/>
+  <testcase name="youtube video blocker blocks all video domains and live or player urls when armed" classname="com.prismshield.adblocker.PinAndYoutubeTest" time="0.0"/>
+  <testcase name="validates exact 10 digit numeric focus pin" classname="com.prismshield.adblocker.PinAndYoutubeTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

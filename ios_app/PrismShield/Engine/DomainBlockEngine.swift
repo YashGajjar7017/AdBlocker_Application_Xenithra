@@ -50,6 +50,15 @@ final class SharedStore {
         set { defaults.set(newValue, forKey: "block_yt_videos") }
     }
 
+    var ytPin: String? {
+        get { defaults.string(forKey: "yt_focus_pin") }
+        set { defaults.set(newValue, forKey: "yt_focus_pin") }
+    }
+
+    static func isValidTenDigitPin(_ pin: String) -> Bool {
+        return pin.count == 10 && pin.allSatisfy { $0.isNumber }
+    }
+
     var blockedCount: Int {
         get { defaults.integer(forKey: "blocked_count") }
         set { defaults.set(newValue, forKey: "blocked_count") }
@@ -67,7 +76,9 @@ final class SharedStore {
 
     static let youtubeVideoDomains: Set<String> = [
         "youtube.com", "www.youtube.com", "m.youtube.com",
-        "youtu.be", "googlevideo.com", "youtubei.googleapis.com"
+        "youtu.be", "googlevideo.com", "youtubei.googleapis.com",
+        "ytimg.com", "i.ytimg.com", "s.ytimg.com", "yt3.ggpht.com",
+        "youtube-nocookie.com", "music.youtube.com"
     ]
 
     func shouldBlockDomain(_ rawDomain: String) -> Bool {

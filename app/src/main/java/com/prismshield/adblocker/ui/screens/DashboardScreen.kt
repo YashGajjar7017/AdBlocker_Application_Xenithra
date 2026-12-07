@@ -60,7 +60,8 @@ fun DashboardScreen(
     viewModel: MainViewModel,
     onToggleVpn: () -> Unit,
     onOpenBrowser: () -> Unit,
-    onOpenBulkDomains: () -> Unit
+    onOpenBulkDomains: () -> Unit,
+    onOpenServices: () -> Unit = {}
 ) {
     val repo = viewModel.repository
     val isVpnRunning by repo.isVpnRunning.collectAsState()
@@ -72,6 +73,14 @@ fun DashboardScreen(
     val selectedDns by repo.selectedDnsProvider.collectAsState()
     val useDoh by repo.useDoh.collectAsState()
     val blockYtVideos by repo.blockYtVideos.collectAsState()
+    val bundled500kEnabled by repo.bundled500kEnabled.collectAsState()
+    val bundled500kCount by repo.bundled500kCount.collectAsState()
+    val serviceTelemetry by repo.serviceMonitor.telemetry.collectAsState()
+    val serviceRules by repo.serviceMonitor.serviceRules.collectAsState()
+
+    val totalRuleCount = repo.blockEngine.getTotalActiveBuiltinCount() +
+        customRules.count { it.enabled } +
+        serviceRules.size
 
     val blockRate = if (stats.totalQueries > 0) {
         ((stats.blockedCount * 100f) / stats.totalQueries).coerceIn(0f, 100f)
@@ -107,7 +116,7 @@ fun DashboardScreen(
                     )
                 }
                 PrismBadge(
-                    text = "${repo.blockEngine.getTotalActiveBuiltinCount() + customRules.count { it.enabled }} Rules",
+                    text = "${formatCompact(totalRuleCount.toLong())} Rules",
                     accent = PrismColors.PrismCyan
                 )
             }
@@ -322,20 +331,92 @@ fun DashboardScreen(
                             color = PrismColors.TextPrimary
                         )
                         Text(
-                            text = "Toggle ON to block all YouTube videos system-wide & in browser",
+                            text = if (blockYtVideos) {
+                                "ON • Requires 10-digit Focus PIN to turn off"
+                            } else {
+                                "Toggle ON to block YouTube videos (10-digit PIN lock)"
+                            },
                             fontSize = 11.sp,
-                            color = PrismColors.TextSecondary
+                            color = if (blockYtVideos) PrismColors.PrismMagenta else PrismColors.TextSecondary
                         )
                     }
                     Switch(
                         checked = blockYtVideos,
-                        onCheckedChange = { viewModel.setBlockYtVideos(it) },
+                        onCheckedChange = { viewModel.onYtVideoToggleRequested() },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = PrismColors.VoidBlack,
                             checkedTrackColor = PrismColors.PrismMagenta,
                             uncheckedThumbColor = PrismColors.TextSecondary,
                             uncheckedTrackColor = Color(0x33FFFFFF)
                         )
+                    )
+                }
+            }
+        }
+
+        // 500k (5 Lakh) Mega Blocklist Bundle + Traffic Microservice Card
+        item {
+            GlassyPrismCard(highlighted = bundled500kEnabled) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                        Text(
+                            text = "5 Lakh Mega Blocklist Bundle",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = PrismColors.TextPrimary
+                        )
+                        Text(
+                            text = if (bundled500kCount > 0) {
+                                "${String.format("%,d", bundled500kCount)} offline ad, tracker & malware domains"
+                            } else {
+                                "Loading 500,000 bundled domains..."
+                            },
+                            fontSize = 11.sp,
+                            color = PrismColors.PrismCyan
+                        )
+                    }
+                    Switch(
+                        checked = bundled500kEnabled,
+                        onCheckedChange = { repo.setBundled500kEnabled(it) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = PrismColors.VoidBlack,
+                            checkedTrackColor = PrismColors.PrismCyan
+                        )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0x16FFFFFF))
+                        .clickable { onOpenServices() }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                        Text(
+                            text = "Traffic Microservice Monitor",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PrismColors.TextPrimary
+                        )
+                        Text(
+                            text = "${serviceRules.size} service watchers • ${serviceTelemetry.totalInspected} inspected",
+                            fontSize = 11.sp,
+                            color = PrismColors.TextSecondary
+                        )
+                    }
+                    PrismBadge(
+                        text = if (serviceTelemetry.blockAllServices) "BLOCKING ALL" else "OPEN",
+                        accent = if (serviceTelemetry.blockAllServices) PrismColors.PrismCoral else PrismColors.PrismViolet
                     )
                 }
             }

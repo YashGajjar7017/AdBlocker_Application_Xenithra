@@ -2,11 +2,16 @@ package com.prismshield.adblocker.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -16,10 +21,23 @@ import java.util.concurrent.atomic.AtomicLong
 
 class PreferencesRepository(context: Context) {
 
+    private val appContext = context.applicationContext
     private val prefs: SharedPreferences =
-        context.applicationContext.getSharedPreferences("prism_shield_prefs", Context.MODE_PRIVATE)
+        appContext.getSharedPreferences("prism_shield_prefs", Context.MODE_PRIVATE)
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val blockEngine = BlockEngine()
+    val serviceMonitor = ServiceMonitorEngine(
+        onPersistRules = { saveServiceWatchRules(it) },
+        onSyncBlockEngine = { syncBlockEngine() }
+    )
+
+    private val _bundled500kEnabled =
+        MutableStateFlow(prefs.getBoolean(KEY_BUNDLED_500K_ENABLED, true))
+    val bundled500kEnabled: StateFlow<Boolean> = _bundled500kEnabled.asStateFlow()
+
+    private val _bundled500kCount = MutableStateFlow(0)
+    val bundled500kCount: StateFlow<Int> = _bundled500kCount.asStateFlow()
 
     private val logIdGen = AtomicLong(System.currentTimeMillis())
 
@@ -85,6 +103,10 @@ class PreferencesRepository(context: Context) {
         MutableStateFlow(prefs.getBoolean(KEY_BLOCK_YT_VIDEOS, false))
     val blockYtVideos: StateFlow<Boolean> = _blockYtVideos.asStateFlow()
 
+    private val _hasYtPin =
+        MutableStateFlow(!prefs.getString(KEY_YT_PIN_HASH, null).isNullOrEmpty())
+    val hasYtPin: StateFlow<Boolean> = _hasYtPin.asStateFlow()
+
     private val _siteShieldsPaused = MutableStateFlow(
         prefs.getStringSet(KEY_SITE_SHIELDS_PAUSED, emptySet())?.toSet() ?: emptySet()
     )
@@ -97,7 +119,37 @@ class PreferencesRepository(context: Context) {
     val logs: StateFlow<List<TrafficLogEntry>> = _logs.asStateFlow()
 
     init {
+        blockEngine.attachServiceMonitor(serviceMonitor)
+        serviceMonitor.loadInitial(
+            rules = loadServiceWatchRules(),
+            blockAllServices = prefs.getBoolean(KEY_BLOCK_ALL_SERVICES, false)
+        )
         syncBlockEngine()
+        loadBundled500kAsync()
+    }
+
+    private fun loadBundled500kAsync() {
+        ioScope.launch {
+            try {
+                appContext.assets.open("blocklist_500k.txt.gz").use { stream ->
+                    val packed = PackedSortedDomainSet.loadFromGzipStream(stream)
+                    blockEngine.setBundledDomainSet(packed)
+                    _bundled500kCount.value = packed.size
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun setBundled500kEnabled(enabled: Boolean) {
+        _bundled500kEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_BUNDLED_500K_ENABLED, enabled).apply()
+        syncBlockEngine()
+    }
+
+    fun setBlockAllServices(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_BLOCK_ALL_SERVICES, enabled).apply()
+        serviceMonitor.setBlockAllServices(enabled)
     }
 
     private fun syncBlockEngine() {
@@ -105,7 +157,8 @@ class PreferencesRepository(context: Context) {
             customRules = _customRules.value,
             enabledCategories = _enabledCategories.value,
             shieldLevel = _shieldLevel.value,
-            blockYtVideos = _blockYtVideos.value
+            blockYtVideos = _blockYtVideos.value,
+            bundled500kEnabled = _bundled500kEnabled.value
         )
     }
 
@@ -113,6 +166,26 @@ class PreferencesRepository(context: Context) {
         _blockYtVideos.value = enabled
         prefs.edit().putBoolean(KEY_BLOCK_YT_VIDEOS, enabled).apply()
         syncBlockEngine()
+    }
+
+    fun setYtPin(pin: String): Boolean {
+        if (!isValidTenDigitPin(pin)) return false
+        val hash = sha256Hex(pin)
+        prefs.edit().putString(KEY_YT_PIN_HASH, hash).apply()
+        _hasYtPin.value = true
+        return true
+    }
+
+    fun verifyYtPin(pin: String): Boolean {
+        if (!isValidTenDigitPin(pin)) return false
+        val savedHash = prefs.getString(KEY_YT_PIN_HASH, null) ?: return false
+        return savedHash == sha256Hex(pin)
+    }
+
+    fun unlockAndDisableYtVideos(pin: String): Boolean {
+        if (!verifyYtPin(pin)) return false
+        setBlockYtVideos(false)
+        return true
     }
 
     fun setVpnRunning(running: Boolean) {
@@ -379,6 +452,7 @@ class PreferencesRepository(context: Context) {
             updatedLogs.add(currentLogs[i])
         }
         _logs.value = updatedLogs
+        serviceMonitor.enqueueObservation(domain, decision == TrafficDecision.BLOCKED)
 
         // Update stats
         val todayKey = currentDayKey()
@@ -591,6 +665,53 @@ class PreferencesRepository(context: Context) {
         return DnsProvider.PRESETS.firstOrNull { it.id == id } ?: DnsProvider.PRESETS.first()
     }
 
+    private fun saveServiceWatchRules(rules: List<ServiceWatchRule>) {
+        val arr = JSONArray()
+        for (rule in rules) {
+            val obj = JSONObject().apply {
+                put("id", rule.id)
+                put("name", rule.name)
+                put("patterns", JSONArray(rule.patterns))
+                put("mode", rule.mode.name)
+                put("note", rule.note)
+            }
+            arr.put(obj)
+        }
+        prefs.edit().putString(KEY_SERVICE_WATCH_RULES, arr.toString()).apply()
+    }
+
+    private fun loadServiceWatchRules(): List<ServiceWatchRule> {
+        val raw = prefs.getString(KEY_SERVICE_WATCH_RULES, null)
+            ?: return ServiceMonitorEngine.defaultServiceWatchRules()
+        val list = mutableListOf<ServiceWatchRule>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val patternsArr = obj.optJSONArray("patterns")
+                val patterns = mutableListOf<String>()
+                if (patternsArr != null) {
+                    for (j in 0 until patternsArr.length()) {
+                        patterns.add(patternsArr.getString(j))
+                    }
+                }
+                val mode = runCatching { ServiceWatchMode.valueOf(obj.getString("mode")) }
+                    .getOrDefault(ServiceWatchMode.OBSERVE_ONLY)
+                list.add(
+                    ServiceWatchRule(
+                        id = obj.optString("id", UUID.randomUUID().toString()),
+                        name = obj.getString("name"),
+                        patterns = patterns,
+                        mode = mode,
+                        note = obj.optString("note", "")
+                    )
+                )
+            }
+        } catch (_: Exception) {
+        }
+        return list
+    }
+
     private fun currentDayKey(): String {
         return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
     }
@@ -615,7 +736,20 @@ class PreferencesRepository(context: Context) {
         private const val KEY_BROWSER_BLOCK_POPUPS = "browser_block_popups"
         private const val KEY_BROWSER_FINGERPRINT = "browser_fingerprint"
         private const val KEY_BLOCK_YT_VIDEOS = "block_yt_videos"
+        private const val KEY_YT_PIN_HASH = "yt_pin_sha256"
         private const val KEY_SITE_SHIELDS_PAUSED = "site_shields_paused"
+        private const val KEY_BUNDLED_500K_ENABLED = "bundled_500k_enabled"
+        private const val KEY_SERVICE_WATCH_RULES = "service_watch_rules_json"
+        private const val KEY_BLOCK_ALL_SERVICES = "block_all_services"
+
+        fun isValidTenDigitPin(pin: String): Boolean {
+            return pin.length == 10 && pin.all { it in '0'..'9' }
+        }
+
+        fun sha256Hex(raw: String): String {
+            val digest = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8))
+            return digest.joinToString("") { "%02x".format(it) }
+        }
         private const val KEY_STATS_DAY = "stats_day"
         private const val KEY_TOTAL_QUERIES = "stats_total"
         private const val KEY_BLOCKED_COUNT = "stats_blocked"

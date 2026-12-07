@@ -47,6 +47,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -116,6 +117,31 @@ fun BrowserScreen(viewModel: MainViewModel) {
         runCatching { Uri.parse(currentUrl).host?.lowercase() ?: "" }.getOrDefault("")
     }
     val isCurrentSitePaused = currentHost.isNotEmpty() && siteShieldsPaused.contains(currentHost)
+
+    LaunchedEffect(blockYtVideos) {
+        webViewRef?.let { wv ->
+            val script = CosmeticFilterScripts.buildShieldInjectionScript(
+                cosmeticFiltering = !isCurrentSitePaused && cosmeticEnabled,
+                blockPopups = !isCurrentSitePaused && blockPopupsEnabled,
+                antiFingerprint = !isCurrentSitePaused && antiFingerprintEnabled,
+                blockYtVideos = blockYtVideos
+            )
+            wv.evaluateJavascript(script, null)
+            if (blockYtVideos && repo.blockEngine.isYouTubeVideoUrl(currentUrl.lowercase())) {
+                wv.loadDataWithBaseURL(
+                    "https://prismshield.local/blocked-video",
+                    CosmeticFilterScripts.buildBlockedNoticeHtml(
+                        badge = "VIDEO SHIELD ON (PIN LOCKED)",
+                        title = "YouTube Videos Blocked",
+                        message = "YouTube Video Blocker is ON. Enter your 10-digit Focus PIN to turn it off."
+                    ),
+                    "text/html",
+                    "utf-8",
+                    null
+                )
+            }
+        }
+    }
 
     val speedDials = remember {
         listOf(
@@ -516,12 +542,11 @@ fun BrowserScreen(viewModel: MainViewModel) {
                 }
                 item {
                     ShieldFeatureRow(
-                        title = "Block YouTube Videos (Shorts Always Blocked)",
-                        subtitle = "Shorts are permanently locked OFF; toggle to block all YT videos",
+                        title = "Block YouTube Videos (10-Digit PIN Lock)",
+                        subtitle = "Shorts are always blocked; turning YT videos OFF requires your 10-digit PIN",
                         checked = blockYtVideos,
                         onCheckedChange = {
-                            viewModel.setBlockYtVideos(it)
-                            webViewRef?.reload()
+                            viewModel.onYtVideoToggleRequested()
                         }
                     )
                 }

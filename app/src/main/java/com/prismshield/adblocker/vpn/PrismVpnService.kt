@@ -55,6 +55,7 @@ class PrismVpnService : VpnService() {
                 return START_STICKY
             }
             ACTION_REBUILD -> {
+                dnsCache.clear()
                 if (running.get()) {
                     tearDownTunnel()
                     startVpnInternal()

@@ -494,16 +494,28 @@ object BuiltInBlocklists {
         "m.youtube.com",
         "youtu.be",
         "googlevideo.com",
+        "manifest.googlevideo.com",
+        "redirector.googlevideo.com",
         "youtubei.googleapis.com",
+        "youtubeembeddedplayer.googleapis.com",
         "youtube-nocookie.com",
+        "www.youtube-nocookie.com",
+        "youtube-ui.l.google.com",
         "yt3.ggpht.com",
-        "i.ytimg.com"
+        "yt4.ggpht.com",
+        "yt3.googleusercontent.com",
+        "ytimg.com",
+        "i.ytimg.com",
+        "i9.ytimg.com",
+        "s.ytimg.com",
+        "music.youtube.com"
     )
 
     val YOUTUBE_SHORTS_URL_PATTERNS = listOf(
         "youtube.com/shorts",
         "youtu.be/shorts",
         "/shorts/",
+        "/shorts?",
         "/youtubei/v1/reel/",
         "reel_watch_sequence",
         "reel_item_watch"
@@ -514,8 +526,13 @@ object BuiltInBlocklists {
         "m.youtube.com/watch",
         "youtu.be/",
         "youtube.com/embed/",
+        "youtube.com/live/",
+        "m.youtube.com/live/",
+        "youtube-nocookie.com/embed/",
         "/youtubei/v1/player",
-        "googlevideo.com/videoplayback"
+        "/youtubei/v1/next",
+        "googlevideo.com",
+        "/videoplayback"
     )
 
     fun getBuiltInDomainsFor(category: RuleCategory): Set<String> = when (category) {

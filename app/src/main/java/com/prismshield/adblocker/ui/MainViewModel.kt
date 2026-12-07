@@ -39,6 +39,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _diagnosticResult = MutableStateFlow<Pair<String, BlockEngine.MatchResult>?>(null)
     val diagnosticResult: StateFlow<Pair<String, BlockEngine.MatchResult>?> = _diagnosticResult.asStateFlow()
 
+    enum class YtPinDialogMode {
+        SETUP_TO_ENABLE,
+        VERIFY_TO_DISABLE,
+        CHANGE_PIN
+    }
+
+    private val _ytPinDialogMode = MutableStateFlow<YtPinDialogMode?>(null)
+    val ytPinDialogMode: StateFlow<YtPinDialogMode?> = _ytPinDialogMode.asStateFlow()
+
     init {
         loadInstalledApps()
     }
@@ -75,12 +84,76 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         repository.toggleCategory(category, enabled)
     }
 
-    fun setBlockYtVideos(enabled: Boolean) {
-        repository.setBlockYtVideos(enabled)
-        showBanner(
-            if (enabled) "YouTube Video Blocker enabled (Shorts remain permanently blocked)"
-            else "YouTube Video Blocker turned off (Shorts remain permanently blocked)"
-        )
+    fun onYtVideoToggleRequested() {
+        if (!repository.blockYtVideos.value) {
+            // Turning ON YouTube Video Blocker
+            if (!repository.hasYtPin.value) {
+                _ytPinDialogMode.value = YtPinDialogMode.SETUP_TO_ENABLE
+            } else {
+                repository.setBlockYtVideos(true)
+                PrismVpnService.rebuildIfRunning(getApplication())
+                showBanner("YouTube Video Blocker ON (10-digit PIN required to turn off)")
+            }
+        } else {
+            // Turning OFF YouTube Video Blocker requires verifying the 10-digit PIN
+            if (!repository.hasYtPin.value) {
+                _ytPinDialogMode.value = YtPinDialogMode.SETUP_TO_ENABLE
+            } else {
+                _ytPinDialogMode.value = YtPinDialogMode.VERIFY_TO_DISABLE
+            }
+        }
+    }
+
+    fun openChangeYtPinDialog() {
+        _ytPinDialogMode.value = if (repository.hasYtPin.value) {
+            YtPinDialogMode.CHANGE_PIN
+        } else {
+            YtPinDialogMode.SETUP_TO_ENABLE
+        }
+    }
+
+    fun dismissYtPinDialog() {
+        _ytPinDialogMode.value = null
+    }
+
+    fun submitSetupPinAndEnable(pin: String, confirmPin: String): String? {
+        if (!com.prismshield.adblocker.data.PreferencesRepository.isValidTenDigitPin(pin)) {
+            return "PIN must be exactly 10 digits (0-9)"
+        }
+        if (pin != confirmPin) {
+            return "PINs do not match"
+        }
+        repository.setYtPin(pin)
+        repository.setBlockYtVideos(true)
+        PrismVpnService.rebuildIfRunning(getApplication())
+        _ytPinDialogMode.value = null
+        showBanner("10-digit Focus PIN saved & YouTube Video Blocker ON")
+        return null
+    }
+
+    fun submitVerifyPinAndDisable(pin: String): String? {
+        if (!com.prismshield.adblocker.data.PreferencesRepository.isValidTenDigitPin(pin)) {
+            return "Enter your 10-digit PIN"
+        }
+        if (!repository.unlockAndDisableYtVideos(pin)) {
+            return "Incorrect 10-digit PIN"
+        }
+        PrismVpnService.rebuildIfRunning(getApplication())
+        _ytPinDialogMode.value = null
+        showBanner("YouTube Video Blocker turned OFF (Shorts remain permanently blocked)")
+        return null
+    }
+
+    fun submitChangeYtPin(currentPin: String, newPin: String): String? {
+        if (!repository.verifyYtPin(currentPin)) {
+            return "Current 10-digit PIN is incorrect"
+        }
+        if (!repository.setYtPin(newPin)) {
+            return "New PIN must be exactly 10 digits (0-9)"
+        }
+        _ytPinDialogMode.value = null
+        showBanner("10-digit Focus PIN updated")
+        return null
     }
 
     fun selectDnsProvider(provider: DnsProvider) {

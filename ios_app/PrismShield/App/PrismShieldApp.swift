@@ -101,6 +101,10 @@ struct ShieldDashboardView: View {
     @Binding var vpnActive: Bool
     @Binding var blockYtVideos: Bool
     let onToggleVpn: () -> Void
+    @State private var showPinPrompt = false
+    @State private var pinInput = ""
+    @State private var pinError = ""
+    @State private var settingNewPin = false
 
     var body: some View {
         ScrollView {
@@ -147,13 +151,54 @@ struct ShieldDashboardView: View {
                             .background(Color.green.opacity(0.2), in: Capsule())
                             .foregroundStyle(.green)
                     }
-                    Toggle("Block YouTube Videos", isOn: $blockYtVideos)
-                        .tint(.pink)
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text("Block YouTube Videos").font(.subheadline.bold())
+                            Text(blockYtVideos ? "ON • 10-digit PIN required to turn off" : "Tap to lock YouTube videos")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button(blockYtVideos ? "Locked ON" : "Turn ON") {
+                            pinInput = ""
+                            pinError = ""
+                            if !blockYtVideos {
+                                if SharedStore.shared.ytPin == nil {
+                                    settingNewPin = true
+                                    showPinPrompt = true
+                                } else {
+                                    blockYtVideos = true
+                                }
+                            } else {
+                                settingNewPin = false
+                                showPinPrompt = true
+                            }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(blockYtVideos ? .pink : .cyan)
+                    }
                 }
                 .padding()
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22))
             }
             .padding()
+        }
+        .alert(settingNewPin ? "Set 10-Digit Focus PIN" : "Enter 10-Digit PIN to Unlock", isPresented: $showPinPrompt) {
+            TextField("10-digit PIN", text: $pinInput)
+                .keyboardType(.numberPad)
+            Button("Confirm") {
+                if settingNewPin {
+                    if SharedStore.isValidTenDigitPin(pinInput) {
+                        SharedStore.shared.ytPin = pinInput
+                        blockYtVideos = true
+                    }
+                } else if pinInput == SharedStore.shared.ytPin {
+                    blockYtVideos = false
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Requires an exact 10-digit numeric PIN.")
         }
     }
 }

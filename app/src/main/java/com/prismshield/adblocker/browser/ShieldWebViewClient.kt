@@ -179,6 +179,45 @@ class ShieldWebViewClient(
         return null
     }
 
+    override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+        super.doUpdateVisitedHistory(view, url, isReload)
+        if (url == null) return
+        val lower = url.lowercase()
+        val host = Uri.parse(url).host?.lowercase() ?: ""
+        currentPageHost = host.ifEmpty { currentPageHost }
+
+        if (repository.blockEngine.isYouTubeShortsUrl(lower)) {
+            onSiteBlockedItem(url, host.ifEmpty { "youtube.com" }, "YouTube Shorts Shield (Permanent)")
+            view?.loadDataWithBaseURL(
+                "https://prismshield.local/blocked",
+                CosmeticFilterScripts.buildBlockedNoticeHtml(
+                    badge = "PERMANENT FOCUS LOCK",
+                    title = "YouTube Shorts Blocked",
+                    message = "PrismShield permanently blocks YouTube Shorts so distraction reels never load."
+                ),
+                "text/html",
+                "utf-8",
+                null
+            )
+            return
+        }
+
+        if (repository.blockYtVideos.value && repository.blockEngine.isYouTubeVideoUrl(lower)) {
+            onSiteBlockedItem(url, host.ifEmpty { "youtube.com" }, "YouTube Video Blocker (Toggle ON)")
+            view?.loadDataWithBaseURL(
+                "https://prismshield.local/blocked-video",
+                CosmeticFilterScripts.buildBlockedNoticeHtml(
+                    badge = "VIDEO SHIELD ON (PIN LOCKED)",
+                    title = "YouTube Videos Blocked",
+                    message = "YouTube Video Blocker is ON. Enter your 10-digit Focus PIN to turn it off."
+                ),
+                "text/html",
+                "utf-8",
+                null
+            )
+        }
+    }
+
     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
         super.onPageStarted(view, url, favicon)
         if (url != null) {

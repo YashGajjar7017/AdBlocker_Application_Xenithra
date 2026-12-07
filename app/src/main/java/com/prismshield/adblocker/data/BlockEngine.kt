@@ -27,8 +27,12 @@ class BlockEngine {
         val customBlockWildcard: Set<String>,
         val enabledCategories: Set<RuleCategory>,
         val shieldLevel: ShieldLevel,
-        val blockYtVideos: Boolean
+        val blockYtVideos: Boolean,
+        val bundled500kEnabled: Boolean
     )
+
+    private val bundledSetRef = AtomicReference<PackedSortedDomainSet?>(null)
+    private val serviceMonitorRef = AtomicReference<ServiceMonitorEngine?>(null)
 
     private val snapshotRef = AtomicReference(
         Snapshot(
@@ -43,15 +47,25 @@ class BlockEngine {
                 RuleCategory.OEM_TELEMETRY
             ),
             shieldLevel = ShieldLevel.AGGRESSIVE,
-            blockYtVideos = false
+            blockYtVideos = false,
+            bundled500kEnabled = true
         )
     )
+
+    fun setBundledDomainSet(set: PackedSortedDomainSet?) {
+        bundledSetRef.set(set)
+    }
+
+    fun attachServiceMonitor(monitor: ServiceMonitorEngine?) {
+        serviceMonitorRef.set(monitor)
+    }
 
     fun updateConfiguration(
         customRules: List<DomainRule>,
         enabledCategories: Set<RuleCategory>,
         shieldLevel: ShieldLevel,
-        blockYtVideos: Boolean = false
+        blockYtVideos: Boolean = false,
+        bundled500kEnabled: Boolean = true
     ) {
         val allowExact = HashSet<String>()
         val allowWildcard = HashSet<String>()
@@ -79,7 +93,8 @@ class BlockEngine {
                 customBlockWildcard = blockWildcard,
                 enabledCategories = enabledCategories.toSet(),
                 shieldLevel = shieldLevel,
-                blockYtVideos = blockYtVideos
+                blockYtVideos = blockYtVideos,
+                bundled500kEnabled = bundled500kEnabled
             )
         )
     }
@@ -154,6 +169,15 @@ class BlockEngine {
             }
         }
 
+        // 2c. User Microservice Watch Rules (Observe & Block mode)
+        serviceMonitorRef.get()?.findBlockingRule(domain)?.let { rule ->
+            return MatchResult(
+                isBlocked = true,
+                reason = "Service Block: ${rule.name}",
+                matchedRule = rule.patterns.firstOrNull()
+            )
+        }
+
         // 3. Check Enabled Built-in Category Packs (exact + parent suffix match)
         for (category in snap.enabledCategories) {
             if (category == RuleCategory.CUSTOM) continue
@@ -162,6 +186,17 @@ class BlockEngine {
                 return MatchResult(
                     isBlocked = true,
                     reason = category.label,
+                    matchedRule = matched
+                )
+            }
+        }
+
+        // 3b. Check Bundled 500k (5 Lakh) Packed Adblock Set
+        if (snap.bundled500kEnabled) {
+            bundledSetRef.get()?.findMatchingSuffix(domain)?.let { matched ->
+                return MatchResult(
+                    isBlocked = true,
+                    reason = "5L Mega Blocklist",
                     matchedRule = matched
                 )
             }
@@ -262,7 +297,9 @@ class BlockEngine {
 
     fun getTotalActiveBuiltinCount(): Int {
         val snap = snapshotRef.get()
-        return snap.enabledCategories.sumOf { BuiltInBlocklists.getBuiltInDomainsFor(it).size }
+        val categoryCount = snap.enabledCategories.sumOf { BuiltInBlocklists.getBuiltInDomainsFor(it).size }
+        val megaCount = if (snap.bundled500kEnabled) bundledSetRef.get()?.size ?: 0 else 0
+        return categoryCount + megaCount
     }
 
     private fun extractHost(lowerUrl: String): String? {

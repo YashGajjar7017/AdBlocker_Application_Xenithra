@@ -56,7 +56,91 @@ object CosmeticFilterScripts {
         blockYtVideos: Boolean = false
     ): String {
         val sb = StringBuilder()
-        sb.append("(function(){ if(window.__prismShieldInjected) return; window.__prismShieldInjected = true;\n")
+        sb.append("(function(){\n")
+        sb.append("window.__prismBlockYtVideos = ${blockYtVideos};\n")
+
+        // Dynamic YouTube Video Blocker state update + immediate enforcement (re-entrant)
+        sb.append(
+            """
+            window.__prismEnforceYtVideo = function() {
+                try {
+                    if (!window.__prismBlockYtVideos) return;
+                    const host = (location.hostname || '').toLowerCase();
+                    if (!host.includes('youtube.com') && !host.includes('youtu.be') && !host.includes('youtube-nocookie.com')) return;
+
+                    // Pause and strip any playing <video> or <audio> elements
+                    document.querySelectorAll('video, audio').forEach(m => {
+                        try {
+                            m.pause();
+                            m.muted = true;
+                            m.removeAttribute('src');
+                            m.srcObject = null;
+                            m.load();
+                        } catch(_) {}
+                    });
+
+                    const path = (location.pathname || '').toLowerCase();
+                    if (path.startsWith('/watch') || path.startsWith('/embed') || path.startsWith('/live') || host === 'youtu.be') {
+                        document.documentElement.innerHTML = `<body style="margin:0;background:#050711;color:#f6f8ff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:24px;">
+                            <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(241,91,181,0.55);border-radius:24px;padding:28px;max-width:360px;">
+                                <div style="color:#f15bb5;font-weight:800;font-size:12px;letter-spacing:1.4px;">VIDEO SHIELD ACTIVE (PIN LOCKED)</div>
+                                <h2 style="margin:10px 0 8px;">YouTube Videos Blocked</h2>
+                                <p style="color:#a8b3cf;font-size:13px;line-height:1.5;">YouTube Video Blocker is ON. Enter your 10-digit PIN to turn it off.</p>
+                                <button onclick="history.back()" style="margin-top:14px;background:linear-gradient(90deg,#f15bb5,#9b5de5);border:none;color:#fff;font-weight:700;padding:10px 18px;border-radius:14px;">Go Back</button>
+                            </div>
+                        </body>`;
+                    }
+                } catch(e) {}
+            };
+            window.__prismEnforceYtVideo();
+            """.trimIndent()
+        )
+        sb.append('\n')
+
+        sb.append("if(window.__prismShieldInjected) return; window.__prismShieldInjected = true;\n")
+
+        // Hook HTMLMediaElement.play + fetch + XMLHttpRequest + History API once per page
+        sb.append(
+            """
+            try {
+                const origPlay = HTMLMediaElement.prototype.play;
+                HTMLMediaElement.prototype.play = function() {
+                    const host = (location.hostname || '').toLowerCase();
+                    const isYt = host.includes('youtube.com') || host.includes('youtu.be') || host.includes('youtube-nocookie.com');
+                    if (window.__prismBlockYtVideos && isYt) {
+                        try { this.pause(); this.removeAttribute('src'); } catch(_) {}
+                        window.__prismEnforceYtVideo();
+                        return Promise.reject(new DOMException('Blocked by PrismShield Video Lock', 'NotAllowedError'));
+                    }
+                    return origPlay.apply(this, arguments);
+                };
+
+                const origFetch = window.fetch;
+                if (origFetch) {
+                    window.fetch = function(input) {
+                        const u = (typeof input === 'string' ? input : (input && input.url) || '').toLowerCase();
+                        if (u.includes('/youtubei/v1/reel/') || (window.__prismBlockYtVideos && (u.includes('/youtubei/v1/player') || u.includes('googlevideo.com')))) {
+                            return Promise.reject(new Error('Blocked by PrismShield'));
+                        }
+                        return origFetch.apply(this, arguments);
+                    };
+                }
+
+                ['pushState', 'replaceState'].forEach(fn => {
+                    const orig = history[fn];
+                    history[fn] = function() {
+                        const res = orig.apply(this, arguments);
+                        setTimeout(() => {
+                            if (window.__prismPurgeShorts) window.__prismPurgeShorts();
+                            if (window.__prismEnforceYtVideo) window.__prismEnforceYtVideo();
+                        }, 10);
+                        return res;
+                    };
+                });
+            } catch(e) {}
+            """.trimIndent()
+        )
+        sb.append('\n')
 
         // Permanent YouTube Shorts Blocker (CSS + MutationObserver + SPA URL guard)
         sb.append(
@@ -114,41 +198,20 @@ object CosmeticFilterScripts {
                         });
                     } catch(_) {}
                 };
+                window.__prismPurgeShorts = purgeShorts;
                 purgeShorts();
-                const obs = new MutationObserver(purgeShorts);
+                const obs = new MutationObserver(() => {
+                    purgeShorts();
+                    if (window.__prismEnforceYtVideo) window.__prismEnforceYtVideo();
+                });
                 obs.observe(document.documentElement, { childList: true, subtree: true });
-                window.addEventListener('yt-navigate-finish', purgeShorts);
-                window.addEventListener('popstate', purgeShorts);
+                window.addEventListener('yt-navigate-start', () => { purgeShorts(); if (window.__prismEnforceYtVideo) window.__prismEnforceYtVideo(); });
+                window.addEventListener('yt-navigate-finish', () => { purgeShorts(); if (window.__prismEnforceYtVideo) window.__prismEnforceYtVideo(); });
+                window.addEventListener('popstate', () => { purgeShorts(); if (window.__prismEnforceYtVideo) window.__prismEnforceYtVideo(); });
             } catch(e) {}
             """.trimIndent()
         )
         sb.append('\n')
-
-        if (blockYtVideos) {
-            sb.append(
-                """
-                try {
-                    const checkYtVideo = () => {
-                        if (location.hostname.includes('youtube.com') || location.hostname.includes('youtu.be')) {
-                            if (location.pathname.startsWith('/watch') || location.pathname.startsWith('/embed') || location.hostname === 'youtu.be') {
-                                document.querySelectorAll('video').forEach(v => { try { v.pause(); v.src = ''; } catch(_) {} });
-                                document.documentElement.innerHTML = `<body style="margin:0;background:#050711;color:#f6f8ff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:24px;">
-                                    <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(241,91,181,0.55);border-radius:24px;padding:28px;max-width:360px;">
-                                        <div style="color:#f15bb5;font-weight:800;font-size:12px;letter-spacing:1.4px;">VIDEO SHIELD ACTIVE</div>
-                                        <h2 style="margin:10px 0 8px;">YouTube Videos Blocked</h2>
-                                        <p style="color:#a8b3cf;font-size:13px;line-height:1.5;">YouTube Video Blocker toggle is currently ON in PrismShield.</p>
-                                    </div>
-                                </body>`;
-                            }
-                        }
-                    };
-                    checkYtVideo();
-                    window.addEventListener('yt-navigate-finish', checkYtVideo);
-                } catch(e) {}
-                """.trimIndent()
-            )
-            sb.append('\n')
-        }
 
         if (cosmeticFiltering) {
             sb.append(
