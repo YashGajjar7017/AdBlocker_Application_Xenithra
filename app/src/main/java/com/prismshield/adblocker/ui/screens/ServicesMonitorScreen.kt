@@ -74,12 +74,48 @@ fun ServicesMonitorScreen(viewModel: MainViewModel) {
 
     var showAddDialog by remember { mutableStateOf(false) }
     var editingRule by remember { mutableStateOf<ServiceWatchRule?>(null) }
+    var showLogsSubtab by remember { mutableStateOf(false) }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Apple-style segmented pill: Microservices | Live Logs
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color(0x16FFFFFF))
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            listOf(false to "Service Watchers", true to "Live Traffic Logs").forEach { (isLogs, label) ->
+                val active = showLogsSubtab == isLogs
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (active) PrismColors.AccentBlue.copy(alpha = 0.24f) else Color.Transparent)
+                        .clickable { showLogsSubtab = isLogs }
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        fontSize = 12.5.sp,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (active) PrismColors.AccentBlue else PrismColors.TextSecondary
+                    )
+                }
+            }
+        }
+
+        if (showLogsSubtab) {
+            LogsScreen(viewModel = viewModel)
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
         // Microservice Monitor Header Card
         item {
             GlassyPrismCard(highlighted = true) {
@@ -259,7 +295,9 @@ fun ServicesMonitorScreen(viewModel: MainViewModel) {
                 )
             }
         }
-    }
+        } // end LazyColumn
+        } // end else (Services tab)
+    } // end Column
 
     if (showAddDialog || editingRule != null) {
         ServiceRuleEditDialog(

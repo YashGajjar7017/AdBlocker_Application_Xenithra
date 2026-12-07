@@ -1,5 +1,8 @@
 package com.prismshield.adblocker.ui.screens
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,15 +21,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -38,7 +44,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -73,11 +78,16 @@ fun DashboardScreen(
     val selectedDns by repo.selectedDnsProvider.collectAsState()
     val useDoh by repo.useDoh.collectAsState()
     val blockYtVideos by repo.blockYtVideos.collectAsState()
+    val hasPin by repo.hasYtPin.collectAsState()
+    val pinLockEnabled by repo.shieldPinLockEnabled.collectAsState()
     val bundled500kEnabled by repo.bundled500kEnabled.collectAsState()
     val bundled500kCount by repo.bundled500kCount.collectAsState()
+    val adsDomainListCount by repo.adsDomainListCount.collectAsState()
     val serviceTelemetry by repo.serviceMonitor.telemetry.collectAsState()
     val serviceRules by repo.serviceMonitor.serviceRules.collectAsState()
+    val powerProfile by repo.powerTelemetry.profile.collectAsState()
 
+    val isPinLocked = hasPin && pinLockEnabled
     val totalRuleCount = repo.blockEngine.getTotalActiveBuiltinCount() +
         customRules.count { it.enabled } +
         serviceRules.size
@@ -87,11 +97,13 @@ fun DashboardScreen(
     } else 0f
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .animateContentSize(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Header Bar
+        // Clean Daily-Use Header
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -102,14 +114,14 @@ fun DashboardScreen(
                     Text(
                         text = "PrismShield",
                         fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = PrismColors.TextPrimary
                     )
                     Text(
                         text = if (isVpnRunning) {
-                            "Background DNS Shield • ${if (useDoh) "Encrypted DoH" else selectedDns.name}"
+                            "Active • ${if (useDoh) "Encrypted DoH" else selectedDns.name}"
                         } else {
-                            "System-Wide Ad & Tracker Blocker"
+                            "Network & Browser Privacy Shield"
                         },
                         fontSize = 12.sp,
                         color = PrismColors.TextSecondary
@@ -117,12 +129,12 @@ fun DashboardScreen(
                 }
                 PrismBadge(
                     text = "${formatCompact(totalRuleCount.toLong())} Rules",
-                    accent = PrismColors.PrismCyan
+                    accent = PrismColors.AccentBlue
                 )
             }
         }
 
-        // Hero Prism Orb Card
+        // Hero Shield Status Card + Explicit Activate/Deactivate Controls
         item {
             GlassyPrismCard(
                 highlighted = isVpnRunning && !isPaused,
@@ -136,33 +148,61 @@ fun DashboardScreen(
                         isActive = isVpnRunning,
                         isPaused = isPaused,
                         blockedToday = stats.blockedToday,
+                        isPinLocked = isPinLocked,
                         onToggle = onToggleVpn
                     )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Explicit Activate / Deactivate Primary Action Button
+                    Button(
+                        onClick = onToggleVpn,
+                        modifier = Modifier.fillMaxWidth().height(44.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isVpnRunning) Color(0x28FF453A) else PrismColors.AccentBlue,
+                            contentColor = if (isVpnRunning) PrismColors.DangerRed else Color.White
+                        )
+                    ) {
+                        if (isVpnRunning && isPinLocked) {
+                            Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                        }
+                        Text(
+                            text = when {
+                                isVpnRunning && isPinLocked -> "Deactivate Shield (PIN Required)"
+                                isVpnRunning -> "Deactivate Shield"
+                                else -> "Activate Background Shield"
+                            },
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (isVpnRunning) {
                             QuickPillButton(
                                 icon = if (isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
                                 label = if (isPaused) "Resume" else "Pause",
-                                accent = if (isPaused) PrismColors.PrismEmerald else PrismColors.PrismAmber,
+                                accent = if (isPaused) PrismColors.SuccessGreen else PrismColors.WarningAmber,
                                 onClick = { viewModel.togglePause() }
                             )
                         }
                         QuickPillButton(
                             icon = Icons.Rounded.Public,
-                            label = "Prism Browser",
-                            accent = PrismColors.PrismCyan,
+                            label = "Browser",
+                            accent = PrismColors.AccentBlue,
                             onClick = onOpenBrowser
                         )
                         QuickPillButton(
                             icon = Icons.Rounded.Bolt,
-                            label = "Edit Domains",
-                            accent = PrismColors.PrismMagenta,
+                            label = "Edit Lists",
+                            accent = PrismColors.IndigoAccent,
                             onClick = onOpenBulkDomains
                         )
                     }
@@ -170,7 +210,188 @@ fun DashboardScreen(
             }
         }
 
-        // 4 Glassy Stat Tiles
+        // App Power & Amps Profile Card (Live BatteryManager Telemetry)
+        item {
+            GlassyPrismCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Rounded.BatteryChargingFull,
+                            contentDescription = null,
+                            tint = PrismColors.SuccessGreen,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Power & Amps Profile",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PrismColors.TextPrimary
+                        )
+                    }
+                    PrismBadge(
+                        text = "${powerProfile.batteryPercent}% • ${String.format("%.1f°C", powerProfile.batteryTempC)}",
+                        accent = if (powerProfile.isCharging) PrismColors.SuccessGreen else PrismColors.AccentBlue
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PowerMetricBox(
+                        modifier = Modifier.weight(1f),
+                        label = "App Draw (Amps)",
+                        value = String.format("%.3f A", powerProfile.appEstimatedAmps),
+                        sub = "${powerProfile.appEstimatedMa.toInt()} mA"
+                    )
+                    PowerMetricBox(
+                        modifier = Modifier.weight(1f),
+                        label = "App Power",
+                        value = String.format("%.2f W", powerProfile.appEstimatedWatts),
+                        sub = String.format("%.2f V", powerProfile.batteryVoltageVolts)
+                    )
+                    PowerMetricBox(
+                        modifier = Modifier.weight(1f),
+                        label = "Device Draw",
+                        value = String.format("%.2f A", powerProfile.deviceCurrentAmps),
+                        sub = String.format("%.1f W", powerProfile.devicePowerWatts)
+                    )
+                }
+            }
+        }
+
+        // YouTube Focus Guard
+        item {
+            GlassyPrismCard(highlighted = blockYtVideos) {
+                Text(
+                    text = "YouTube Focus Guard",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PrismColors.TextPrimary
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0x12FFFFFF))
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                        Text("YouTube Shorts Blocker", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = PrismColors.TextPrimary)
+                        Text("Permanently blocks /shorts/, shelves & reel feeds", fontSize = 11.sp, color = PrismColors.TextSecondary)
+                    }
+                    PrismBadge(text = "PERMANENT ON", accent = PrismColors.SuccessGreen)
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0x10FFFFFF))
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                        Text("Block YouTube Videos", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = PrismColors.TextPrimary)
+                        Text(
+                            if (blockYtVideos) "ON • 10-digit PIN required to turn off"
+                            else "Toggle ON to block YouTube videos (10-digit PIN)",
+                            fontSize = 11.sp,
+                            color = if (blockYtVideos) PrismColors.AccentBlue else PrismColors.TextSecondary
+                        )
+                    }
+                    Switch(
+                        checked = blockYtVideos,
+                        onCheckedChange = { viewModel.onYtVideoToggleRequested() },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = PrismColors.AccentBlue
+                        )
+                    )
+                }
+            }
+        }
+
+        // Always-On Network Lists & Microservice Card
+        item {
+            GlassyPrismCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                        Text("AdsDomainList (All Networks)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = PrismColors.TextPrimary)
+                        Text("${String.format("%,d", adsDomainListCount)} domains permanently active across Wi-Fi & Cellular", fontSize = 11.sp, color = PrismColors.TextSecondary)
+                    }
+                    PrismBadge(text = "ALWAYS ON", accent = PrismColors.SuccessGreen)
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                        Text("650K+ Mega Ad-List Dump", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = PrismColors.TextPrimary)
+                        Text(
+                            if (bundled500kCount > 0) "${String.format("%,d", bundled500kCount)} EasyList/AdGuard/HaGeZi domains"
+                            else "Loading bundled ad lists...",
+                            fontSize = 11.sp,
+                            color = PrismColors.TextSecondary
+                        )
+                    }
+                    Switch(
+                        checked = bundled500kEnabled,
+                        onCheckedChange = { repo.setBundled500kEnabled(it) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = PrismColors.AccentBlue
+                        )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0x12FFFFFF))
+                        .clickable { onOpenServices() }
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                        Text("Traffic Microservice Monitor", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = PrismColors.TextPrimary)
+                        Text("${serviceRules.size} service rules • ${serviceTelemetry.totalInspected} inspected", fontSize = 11.sp, color = PrismColors.TextSecondary)
+                    }
+                    PrismBadge(
+                        text = if (serviceTelemetry.blockAllServices) "BLOCK ALL" else "MANAGE",
+                        accent = if (serviceTelemetry.blockAllServices) PrismColors.DangerRed else PrismColors.AccentBlue
+                    )
+                }
+            }
+        }
+
+        // 2x2 Clean Metrics Grid
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -180,14 +401,14 @@ fun DashboardScreen(
                     modifier = Modifier.weight(1f),
                     label = "Total Blocked",
                     value = formatCompact(stats.blockedCount),
-                    accent = PrismColors.PrismCyan,
+                    accent = PrismColors.AccentBlue,
                     icon = Icons.Rounded.Shield
                 )
                 StatGlassTile(
                     modifier = Modifier.weight(1f),
                     label = "Data Saved",
                     value = formatBytes(stats.estimatedBytesSaved),
-                    accent = PrismColors.PrismViolet,
+                    accent = PrismColors.SuccessGreen,
                     icon = Icons.Rounded.Speed
                 )
             }
@@ -200,70 +421,67 @@ fun DashboardScreen(
                     modifier = Modifier.weight(1f),
                     label = "Block Rate",
                     value = String.format("%.1f%%", blockRate),
-                    accent = PrismColors.PrismMagenta,
+                    accent = PrismColors.WarningAmber,
                     icon = Icons.Rounded.Security
                 )
                 StatGlassTile(
                     modifier = Modifier.weight(1f),
                     label = "Cache Hits",
                     value = formatCompact(stats.cachedCount),
-                    accent = PrismColors.PrismEmerald,
+                    accent = PrismColors.IndigoAccent,
                     icon = Icons.Rounded.CheckCircle
                 )
             }
         }
 
-        // Brave-style Shield Intensity Selector
+        // 24h Activity Card
         item {
             GlassyPrismCard {
-                Text(
-                    text = "Shield Intensity (Brave Engine)",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = PrismColors.TextPrimary
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("24-Hour Blocked Activity", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = PrismColors.TextPrimary)
+                    Text("${stats.totalQueries} queries", fontSize = 12.sp, color = PrismColors.AccentBlue)
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                SparklineBars(buckets = stats.hourlyBuckets)
+            }
+        }
+
+        // Shield Intensity Selector
+        item {
+            GlassyPrismCard {
+                Text("Protection Intensity", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = PrismColors.TextPrimary)
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = shieldLevel.subtitle,
-                    fontSize = 12.sp,
-                    color = PrismColors.TextSecondary
-                )
-                Spacer(modifier = Modifier.height(12.dp))
+                Text(shieldLevel.subtitle, fontSize = 12.sp, color = PrismColors.TextSecondary)
+                Spacer(modifier = Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     ShieldLevel.entries.forEach { level ->
                         val selected = level == shieldLevel
-                        val chipShape = RoundedCornerShape(14.dp)
+                        val chipShape = RoundedCornerShape(12.dp)
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(chipShape)
                                 .background(
-                                    if (selected) {
-                                        Brush.linearGradient(
-                                            listOf(
-                                                PrismColors.PrismCyan.copy(alpha = 0.25f),
-                                                PrismColors.PrismViolet.copy(alpha = 0.30f)
-                                            )
-                                        )
-                                    } else {
-                                        Brush.linearGradient(
-                                            listOf(Color(0x14FFFFFF), Color(0x14FFFFFF))
-                                        )
-                                    },
+                                    if (selected) PrismColors.AccentBlue.copy(alpha = 0.22f)
+                                    else Color(0x12FFFFFF),
                                     chipShape
                                 )
                                 .clickable { viewModel.setShieldLevel(level) }
-                                .padding(vertical = 10.dp),
+                                .padding(vertical = 9.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = level.label,
                                 fontSize = 12.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) PrismColors.PrismCyan else PrismColors.TextSecondary
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (selected) PrismColors.AccentBlue else PrismColors.TextSecondary
                             )
                         }
                     }
@@ -271,190 +489,14 @@ fun DashboardScreen(
             }
         }
 
-        // YouTube Focus Guard: Permanent Shorts Block + Toggleable Video Blocker
-        item {
-            GlassyPrismCard(highlighted = true) {
-                Text(
-                    text = "YouTube Focus Guard",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = PrismColors.TextPrimary
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Permanent Shorts Shield (locked ON)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0x18FFFFFF))
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                        Text(
-                            text = "YouTube Shorts Blocker",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = PrismColors.TextPrimary
-                        )
-                        Text(
-                            text = "Permanently blocks /shorts/, Shorts shelves & reel feeds",
-                            fontSize = 11.sp,
-                            color = PrismColors.TextSecondary
-                        )
-                    }
-                    PrismBadge(
-                        text = "PERMANENT ON",
-                        accent = PrismColors.PrismEmerald
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Toggleable Full YouTube Video Blocker
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0x14FFFFFF))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                        Text(
-                            text = "Block YouTube Videos",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = PrismColors.TextPrimary
-                        )
-                        Text(
-                            text = if (blockYtVideos) {
-                                "ON • Requires 10-digit Focus PIN to turn off"
-                            } else {
-                                "Toggle ON to block YouTube videos (10-digit PIN lock)"
-                            },
-                            fontSize = 11.sp,
-                            color = if (blockYtVideos) PrismColors.PrismMagenta else PrismColors.TextSecondary
-                        )
-                    }
-                    Switch(
-                        checked = blockYtVideos,
-                        onCheckedChange = { viewModel.onYtVideoToggleRequested() },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = PrismColors.VoidBlack,
-                            checkedTrackColor = PrismColors.PrismMagenta,
-                            uncheckedThumbColor = PrismColors.TextSecondary,
-                            uncheckedTrackColor = Color(0x33FFFFFF)
-                        )
-                    )
-                }
-            }
-        }
-
-        // 500k (5 Lakh) Mega Blocklist Bundle + Traffic Microservice Card
-        item {
-            GlassyPrismCard(highlighted = bundled500kEnabled) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                        Text(
-                            text = "5 Lakh Mega Blocklist Bundle",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = PrismColors.TextPrimary
-                        )
-                        Text(
-                            text = if (bundled500kCount > 0) {
-                                "${String.format("%,d", bundled500kCount)} offline ad, tracker & malware domains"
-                            } else {
-                                "Loading 500,000 bundled domains..."
-                            },
-                            fontSize = 11.sp,
-                            color = PrismColors.PrismCyan
-                        )
-                    }
-                    Switch(
-                        checked = bundled500kEnabled,
-                        onCheckedChange = { repo.setBundled500kEnabled(it) },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = PrismColors.VoidBlack,
-                            checkedTrackColor = PrismColors.PrismCyan
-                        )
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0x16FFFFFF))
-                        .clickable { onOpenServices() }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                        Text(
-                            text = "Traffic Microservice Monitor",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = PrismColors.TextPrimary
-                        )
-                        Text(
-                            text = "${serviceRules.size} service watchers • ${serviceTelemetry.totalInspected} inspected",
-                            fontSize = 11.sp,
-                            color = PrismColors.TextSecondary
-                        )
-                    }
-                    PrismBadge(
-                        text = if (serviceTelemetry.blockAllServices) "BLOCKING ALL" else "OPEN",
-                        accent = if (serviceTelemetry.blockAllServices) PrismColors.PrismCoral else PrismColors.PrismViolet
-                    )
-                }
-            }
-        }
-
-        // 24h Sparkline Card
-        item {
-            GlassyPrismCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "24-Hour Shield Activity",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = PrismColors.TextPrimary
-                    )
-                    Text(
-                        text = "${stats.totalQueries} queries",
-                        fontSize = 12.sp,
-                        color = PrismColors.PrismCyan
-                    )
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                SparklineBars(buckets = stats.hourlyBuckets)
-            }
-        }
-
         // Category Shield Packs
         item {
             Text(
-                text = "Shield Protection Packs",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
+                text = "Network Filter Categories",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = PrismColors.TextPrimary,
-                modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
+                modifier = Modifier.padding(top = 4.dp)
             )
         }
 
@@ -465,7 +507,7 @@ fun DashboardScreen(
             val count = BuiltInBlocklists.getBuiltInDomainsFor(category).size
             GlassyPrismCard(
                 highlighted = enabled,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -474,23 +516,13 @@ fun DashboardScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = category.label,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = PrismColors.TextPrimary
-                            )
+                            Text(category.label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = PrismColors.TextPrimary)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "$count domains",
-                                fontSize = 11.sp,
-                                color = PrismColors.PrismCyan
-                            )
+                            Text("$count", fontSize = 11.sp, color = PrismColors.AccentBlue)
                         }
-                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = category.description,
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
                             color = PrismColors.TextSecondary,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
@@ -500,15 +532,33 @@ fun DashboardScreen(
                         checked = enabled,
                         onCheckedChange = { viewModel.toggleCategory(category, it) },
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = PrismColors.VoidBlack,
-                            checkedTrackColor = PrismColors.PrismCyan,
-                            uncheckedThumbColor = PrismColors.TextSecondary,
-                            uncheckedTrackColor = Color(0x33FFFFFF)
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = PrismColors.AccentBlue
                         )
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PowerMetricBox(
+    label: String,
+    value: String,
+    sub: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0x12FFFFFF))
+            .padding(horizontal = 10.dp, vertical = 9.dp)
+    ) {
+        Text(label, fontSize = 10.sp, color = PrismColors.TextSecondary, maxLines = 1)
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(value, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PrismColors.TextPrimary)
+        Text(sub, fontSize = 10.sp, color = PrismColors.AccentBlue)
     }
 }
 
@@ -522,7 +572,7 @@ private fun StatGlassTile(
 ) {
     GlassyPrismCard(
         modifier = modifier,
-        cornerRadius = 20.dp,
+        cornerRadius = 18.dp,
         contentPadding = PaddingValues(14.dp)
     ) {
         Row(
@@ -531,32 +581,18 @@ private fun StatGlassTile(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column {
-                Text(
-                    text = value,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = PrismColors.TextPrimary
-                )
+                Text(value, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = PrismColors.TextPrimary)
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = label,
-                    fontSize = 11.sp,
-                    color = PrismColors.TextSecondary
-                )
+                Text(label, fontSize = 11.sp, color = PrismColors.TextSecondary)
             }
             Box(
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(accent.copy(alpha = 0.18f)),
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accent.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = accent,
-                    modifier = Modifier.size(18.dp)
-                )
+                Icon(icon, contentDescription = label, tint = accent, modifier = Modifier.size(17.dp))
             }
         }
     }
@@ -572,26 +608,16 @@ private fun QuickPillButton(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(50),
-        color = accent.copy(alpha = 0.16f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.5f))
+        color = accent.copy(alpha = 0.14f),
+        border = BorderStroke(0.75.dp, accent.copy(alpha = 0.45f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = accent,
-                modifier = Modifier.size(15.dp)
-            )
+            Icon(icon, contentDescription = label, tint = accent, modifier = Modifier.size(14.dp))
             Spacer(modifier = Modifier.width(5.dp))
-            Text(
-                text = label,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = PrismColors.TextPrimary
-            )
+            Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, color = PrismColors.TextPrimary)
         }
     }
 }

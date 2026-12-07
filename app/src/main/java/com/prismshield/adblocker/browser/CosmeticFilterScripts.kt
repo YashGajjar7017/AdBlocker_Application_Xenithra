@@ -219,20 +219,37 @@ object CosmeticFilterScripts {
                 try {
                     const css = `
                         ins.adsbygoogle,
+                        iframe[src*="doubleclick"],
+                        iframe[src*="googlesyndication"],
+                        iframe[src*="adnxs"],
+                        iframe[src*="taboola"],
+                        iframe[src*="outbrain"],
+                        iframe[id^="google_ads"],
                         [id^="google_ads_"],
                         [id^="div-gpt-ad"],
-                        [class*="ad-banner"],
-                        [class*="ad_banner"],
-                        [class*="sponsored-post"],
                         [data-ad-slot],
                         [data-ad-unit],
+                        [data-google-query-id],
+                        [data-text-ad],
+                        [aria-label="Ads"],
+                        #tads, #tadsb, #bottomads,
+                        .commercial-unit-desktop-top,
+                        .pla-unit,
+                        [class*="ad-banner"],
+                        [class*="ad_banner"],
+                        [class*="ad-container"],
+                        [class*="ad-wrapper"],
+                        [class*="sticky-ad"],
+                        [id*="sticky-ad"],
+                        [class*="sponsored-post"],
+                        .advertisement, .ad-slot, .adsbox,
                         .taboola-container, #taboola-below-article-thumbnails,
                         .OUTBRAIN, [data-widget-id^="outbrain"],
+                        amp-ad, amp-embed, amp-sticky-ad,
                         ytd-ad-slot-renderer,
                         ytm-promoted-sparkles-web-renderer,
                         ytm-companion-ad-renderer,
-                        .ytp-ad-module,
-                        .ad-container, .adsbox, .ad-wrapper {
+                        .ytp-ad-module {
                             display: none !important;
                             visibility: hidden !important;
                             height: 0 !important;
@@ -316,43 +333,42 @@ object CosmeticFilterScripts {
                   display: flex;
                   align-items: center;
                   justify-content: center;
-                  background: radial-gradient(circle at 20% 20%, rgba(0,245,212,0.22), transparent 50%),
-                              radial-gradient(circle at 80% 75%, rgba(155,93,229,0.26), transparent 55%),
-                              #050711;
-                  color: #f6f8ff;
-                  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+                  background: radial-gradient(circle at 20% 20%, rgba(10,132,255,0.16), transparent 50%),
+                              #0B0D12;
+                  color: #F4F6FA;
+                  font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
                   padding: 24px;
                 }
                 .card {
                   max-width: 380px;
                   width: 100%;
-                  background: rgba(255,255,255,0.08);
-                  border: 1px solid rgba(0,245,212,0.45);
-                  border-radius: 26px;
+                  background: rgba(24,28,38,0.88);
+                  border: 1px solid rgba(255,255,255,0.12);
+                  border-radius: 22px;
                   padding: 28px 24px;
                   text-align: center;
-                  box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+                  box-shadow: 0 20px 60px rgba(0,0,0,0.55);
                 }
                 .badge {
                   display: inline-block;
                   padding: 5px 12px;
                   border-radius: 999px;
                   font-size: 11px;
-                  font-weight: 800;
-                  letter-spacing: 1.2px;
-                  color: #00f5d4;
-                  background: rgba(0,245,212,0.14);
-                  border: 1px solid rgba(0,245,212,0.45);
+                  font-weight: 700;
+                  letter-spacing: 0.8px;
+                  color: #0A84FF;
+                  background: rgba(10,132,255,0.14);
+                  border: 1px solid rgba(10,132,255,0.35);
                 }
-                h1 { font-size: 22px; margin: 14px 0 8px; }
-                p { font-size: 13px; color: #a8b3cf; line-height: 1.55; margin: 0 0 18px; }
+                h1 { font-size: 21px; margin: 14px 0 8px; }
+                p { font-size: 13px; color: #8E95A5; line-height: 1.55; margin: 0 0 18px; }
                 button {
-                  background: linear-gradient(90deg, #00f5d4, #9b5de5);
-                  color: #050711;
+                  background: #0A84FF;
+                  color: #FFFFFF;
                   border: none;
-                  border-radius: 14px;
+                  border-radius: 12px;
                   padding: 11px 20px;
-                  font-weight: 800;
+                  font-weight: 600;
                   font-size: 13px;
                 }
               </style>

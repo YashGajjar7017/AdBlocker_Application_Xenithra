@@ -80,6 +80,9 @@ fun ToolboxScreen(viewModel: MainViewModel) {
     val stats by repo.stats.collectAsState()
     val installedApps by viewModel.installedApps.collectAsState()
     val diagnosticResult by viewModel.diagnosticResult.collectAsState()
+    val powerProfile by repo.powerTelemetry.profile.collectAsState()
+    val hasPin by repo.hasYtPin.collectAsState()
+    val pinLockEnabled by repo.shieldPinLockEnabled.collectAsState()
 
     var testDomainInput by remember { mutableStateOf("") }
     var customDnsInput by remember(customDnsIp) { mutableStateOf(customDnsIp) }
@@ -113,16 +116,56 @@ fun ToolboxScreen(viewModel: MainViewModel) {
     ) {
         item {
             Text(
-                text = "PrismShield Toolbox",
+                text = "App Profile & Settings",
                 fontSize = 24.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 color = PrismColors.TextPrimary
             )
             Text(
-                text = "Encrypted DNS, Split Tunneling, Diagnostics & Background Controls",
+                text = "Power & Amps Draw, 10-Digit Security PIN, DNS, Split Tunnel & Diagnostics",
                 fontSize = 12.sp,
                 color = PrismColors.TextSecondary
             )
+        }
+
+        // 0. Detailed App Power & Amps Profile
+        item {
+            GlassyPrismCard(highlighted = true) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.BatteryChargingFull, contentDescription = null, tint = PrismColors.SuccessGreen)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("App Power & Amps Consumption", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = PrismColors.TextPrimary)
+                    }
+                    PrismBadge(
+                        text = if (powerProfile.isCharging) "CHARGING" else "${powerProfile.batteryPercent}%",
+                        accent = PrismColors.SuccessGreen
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "App Draw: ${String.format("%.3f A", powerProfile.appEstimatedAmps)} (${powerProfile.appEstimatedMa.toInt()} mA) • ${String.format("%.3f W", powerProfile.appEstimatedWatts)}",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PrismColors.AccentBlue
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Device Total: ${String.format("%.2f A", powerProfile.deviceCurrentAmps)} (${powerProfile.deviceCurrentMa.toInt()} mA) • ${String.format("%.2f W", powerProfile.devicePowerWatts)} @ ${String.format("%.2f V", powerProfile.batteryVoltageVolts)} • ${String.format("%.1f°C", powerProfile.batteryTempC)}",
+                    fontSize = 11.5.sp,
+                    color = PrismColors.TextSecondary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Process CPU Time: ${String.format("%.1f s", powerProfile.appCpuSeconds)}",
+                    fontSize = 11.sp,
+                    color = PrismColors.TextMuted
+                )
+            }
         }
 
         // 1. Domain & URL Diagnostic Tester
@@ -268,7 +311,7 @@ fun ToolboxScreen(viewModel: MainViewModel) {
             }
         }
 
-        // 2b. YouTube Focus 10-Digit PIN Lock Settings
+        // 2b. 10-Digit Security PIN Lock Settings (Main Shield + YouTube)
         item {
             GlassyPrismCard {
                 Row(
@@ -277,15 +320,34 @@ fun ToolboxScreen(viewModel: MainViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                        Text("YouTube 10-Digit Focus PIN", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PrismColors.TextPrimary)
+                        Text("10-Digit Security PIN Lock", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = PrismColors.TextPrimary)
                         Text(
-                            "Required to disable YouTube Video Blocker once turned ON",
+                            if (hasPin) "Protects Shield Deactivate, Pause & YouTube Video Blocker"
+                            else "Set a 10-digit PIN to prevent turning off Shield protection",
                             fontSize = 11.sp,
                             color = PrismColors.TextSecondary
                         )
                     }
                     OutlinedButton(onClick = { viewModel.openChangeYtPinDialog() }) {
-                        Text("Set / Change PIN", color = PrismColors.PrismMagenta, fontSize = 11.sp)
+                        Text(if (hasPin) "Change PIN" else "Set PIN", color = PrismColors.AccentBlue, fontSize = 11.sp)
+                    }
+                }
+                if (hasPin) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Require PIN to Deactivate/Pause Shield", fontSize = 12.5.sp, color = PrismColors.TextSecondary)
+                        Switch(
+                            checked = pinLockEnabled,
+                            onCheckedChange = { repo.setShieldPinLockEnabled(it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = PrismColors.AccentBlue
+                            )
+                        )
                     }
                 }
             }

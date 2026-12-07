@@ -339,6 +339,15 @@ fun BrowserScreen(viewModel: MainViewModel) {
                             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                                 loadProgress = newProgress
                             }
+                            override fun onCreateWindow(
+                                view: WebView?,
+                                isDialog: Boolean,
+                                isUserGesture: Boolean,
+                                resultMsg: android.os.Message?
+                            ): Boolean {
+                                // Block popup windows cleanly
+                                return false
+                            }
                         }
 
                         val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())

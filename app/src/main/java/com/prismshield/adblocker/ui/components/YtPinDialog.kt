@@ -35,15 +35,15 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.prismshield.adblocker.ui.MainViewModel
+import com.prismshield.adblocker.ui.MainViewModel.YtPinDialogMode
 import com.prismshield.adblocker.ui.theme.PrismColors
 
 @Composable
 fun YtFocusPinDialog(
-    mode: MainViewModel.YtPinDialogMode,
+    mode: YtPinDialogMode,
     onDismiss: () -> Unit,
-    onSetupEnable: (pin: String, confirm: String) -> String?,
-    onVerifyDisable: (pin: String) -> String?,
+    onSetupPin: (pin: String, confirm: String, enableYtVideos: Boolean) -> String?,
+    onVerifyPin: (pin: String, mode: YtPinDialogMode) -> String?,
     onChangePin: (currentPin: String, newPin: String) -> String?
 ) {
     var pin1 by remember(mode) { mutableStateOf("") }
@@ -51,38 +51,52 @@ fun YtFocusPinDialog(
     var showDigits by remember(mode) { mutableStateOf(false) }
     var errorMsg by remember(mode) { mutableStateOf<String?>(null) }
 
+    val isSetup = mode == YtPinDialogMode.SETUP_TO_ENABLE_YT || mode == YtPinDialogMode.SETUP_SHIELD_PIN
+    val isVerify = mode == YtPinDialogMode.VERIFY_TO_DISABLE_YT ||
+        mode == YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD ||
+        mode == YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD
+
     val title = when (mode) {
-        MainViewModel.YtPinDialogMode.SETUP_TO_ENABLE -> "Set 10-Digit Focus PIN"
-        MainViewModel.YtPinDialogMode.VERIFY_TO_DISABLE -> "Enter 10-Digit PIN to Unlock"
-        MainViewModel.YtPinDialogMode.CHANGE_PIN -> "Change 10-Digit Focus PIN"
+        YtPinDialogMode.SETUP_TO_ENABLE_YT -> "Set 10-Digit Security PIN"
+        YtPinDialogMode.SETUP_SHIELD_PIN -> "Set 10-Digit Shield PIN"
+        YtPinDialogMode.VERIFY_TO_DISABLE_YT -> "Unlock YouTube Videos"
+        YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD -> "Deactivate Shield"
+        YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD -> "Pause Shield"
+        YtPinDialogMode.CHANGE_PIN -> "Change 10-Digit PIN"
     }
 
     val subtitle = when (mode) {
-        MainViewModel.YtPinDialogMode.SETUP_TO_ENABLE ->
-            "Lock YouTube Video Blocker with a 10-digit PIN. You will need this exact PIN whenever you want to turn YouTube videos back ON."
-        MainViewModel.YtPinDialogMode.VERIFY_TO_DISABLE ->
-            "YouTube Video Blocker is locked. Enter your 10-digit PIN to disable the blocker and allow YouTube videos."
-        MainViewModel.YtPinDialogMode.CHANGE_PIN ->
-            "Verify your current 10-digit PIN and choose a new 10-digit PIN."
+        YtPinDialogMode.SETUP_TO_ENABLE_YT ->
+            "This 10-digit PIN locks both the main Shield deactivation/pause and YouTube Video Blocker."
+        YtPinDialogMode.SETUP_SHIELD_PIN ->
+            "Create a 10-digit PIN required whenever anyone tries to deactivate or pause the Shield."
+        YtPinDialogMode.VERIFY_TO_DISABLE_YT ->
+            "Enter your 10-digit Security PIN to disable YouTube Video Blocker."
+        YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD ->
+            "Shield Lock is active. Enter your 10-digit Security PIN to deactivate background protection."
+        YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD ->
+            "Shield Lock is active. Enter your 10-digit Security PIN to pause background protection."
+        YtPinDialogMode.CHANGE_PIN ->
+            "Enter your current 10-digit PIN and confirm a new 10-digit PIN."
     }
 
     fun filterDigits(input: String): String = input.filter { it in '0'..'9' }.take(10)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0E1328),
+        containerColor = PrismColors.ElevatedSurface,
         titleContentColor = PrismColors.TextPrimary,
         textContentColor = PrismColors.TextSecondary,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Lock, contentDescription = null, tint = PrismColors.PrismMagenta)
+                Icon(Icons.Rounded.Lock, contentDescription = null, tint = PrismColors.AccentBlue)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(title, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(subtitle, fontSize = 12.sp, color = PrismColors.TextSecondary)
+                Text(subtitle, fontSize = 13.sp, color = PrismColors.TextSecondary, lineHeight = 18.sp)
 
                 OutlinedTextField(
                     value = pin1,
@@ -92,10 +106,8 @@ fun YtFocusPinDialog(
                     },
                     label = {
                         Text(
-                            when (mode) {
-                                MainViewModel.YtPinDialogMode.CHANGE_PIN -> "Current 10-digit PIN (${pin1.length}/10)"
-                                else -> "10-digit PIN (${pin1.length}/10)"
-                            }
+                            if (mode == YtPinDialogMode.CHANGE_PIN) "Current 10-digit PIN (${pin1.length}/10)"
+                            else "10-digit PIN (${pin1.length}/10)"
                         )
                     },
                     singleLine = true,
@@ -113,7 +125,7 @@ fun YtFocusPinDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                if (mode != MainViewModel.YtPinDialogMode.VERIFY_TO_DISABLE) {
+                if (!isVerify) {
                     OutlinedTextField(
                         value = pin2,
                         onValueChange = {
@@ -122,7 +134,7 @@ fun YtFocusPinDialog(
                         },
                         label = {
                             Text(
-                                if (mode == MainViewModel.YtPinDialogMode.CHANGE_PIN)
+                                if (mode == YtPinDialogMode.CHANGE_PIN)
                                     "New 10-digit PIN (${pin2.length}/10)"
                                 else
                                     "Confirm 10-digit PIN (${pin2.length}/10)"
@@ -140,9 +152,9 @@ fun YtFocusPinDialog(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = err,
-                        color = PrismColors.PrismCoral,
+                        color = PrismColors.DangerRed,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
@@ -150,24 +162,28 @@ fun YtFocusPinDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    errorMsg = when (mode) {
-                        MainViewModel.YtPinDialogMode.SETUP_TO_ENABLE -> onSetupEnable(pin1, pin2)
-                        MainViewModel.YtPinDialogMode.VERIFY_TO_DISABLE -> onVerifyDisable(pin1)
-                        MainViewModel.YtPinDialogMode.CHANGE_PIN -> onChangePin(pin1, pin2)
+                    errorMsg = when {
+                        isSetup -> onSetupPin(pin1, pin2, mode == YtPinDialogMode.SETUP_TO_ENABLE_YT)
+                        isVerify -> onVerifyPin(pin1, mode)
+                        else -> onChangePin(pin1, pin2)
                     }
                 },
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = PrismColors.PrismMagenta,
+                    containerColor = PrismColors.AccentBlue,
                     contentColor = Color.White
                 )
             ) {
                 Text(
                     text = when (mode) {
-                        MainViewModel.YtPinDialogMode.SETUP_TO_ENABLE -> "Lock & Enable"
-                        MainViewModel.YtPinDialogMode.VERIFY_TO_DISABLE -> "Unlock & Turn OFF"
-                        MainViewModel.YtPinDialogMode.CHANGE_PIN -> "Update PIN"
+                        YtPinDialogMode.SETUP_TO_ENABLE_YT -> "Save & Lock"
+                        YtPinDialogMode.SETUP_SHIELD_PIN -> "Save PIN"
+                        YtPinDialogMode.VERIFY_TO_DISABLE_YT -> "Unlock"
+                        YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD -> "Deactivate"
+                        YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD -> "Pause"
+                        YtPinDialogMode.CHANGE_PIN -> "Update PIN"
                     },
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         },

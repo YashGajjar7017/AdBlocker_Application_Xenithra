@@ -2,6 +2,7 @@ package com.prismshield.adblocker.ui
 
 import android.Manifest
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
@@ -12,17 +13,21 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Construction
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Hub
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -44,7 +49,6 @@ import com.prismshield.adblocker.ui.components.YtFocusPinDialog
 import com.prismshield.adblocker.ui.screens.BrowserScreen
 import com.prismshield.adblocker.ui.screens.DashboardScreen
 import com.prismshield.adblocker.ui.screens.DomainsScreen
-import com.prismshield.adblocker.ui.screens.LogsScreen
 import com.prismshield.adblocker.ui.screens.ServicesMonitorScreen
 import com.prismshield.adblocker.ui.screens.ToolboxScreen
 import com.prismshield.adblocker.ui.theme.PrismShieldTheme
@@ -54,9 +58,29 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handlePendingPinIntent(intent)
+    }
+
+    private fun handlePendingPinIntent(intent: Intent?) {
+        when (intent?.getStringExtra(PrismVpnService.EXTRA_PENDING_PIN_ACTION)) {
+            "deactivate" -> {
+                intent.removeExtra(PrismVpnService.EXTRA_PENDING_PIN_ACTION)
+                viewModel.requestDeactivateShield()
+            }
+            "pause" -> {
+                intent.removeExtra(PrismVpnService.EXTRA_PENDING_PIN_ACTION)
+                viewModel.requestPauseShieldFromExternal()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        handlePendingPinIntent(intent)
 
         setContent {
             PrismShieldTheme {
@@ -84,7 +108,8 @@ class MainActivity : ComponentActivity() {
 
                 fun toggleVpnProtection() {
                     if (isVpnRunning) {
-                        PrismVpnService.stop(this)
+                        // Requires 10-digit PIN if PIN lock is configured & enabled
+                        viewModel.requestDeactivateShield()
                     } else {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -112,10 +137,9 @@ class MainActivity : ComponentActivity() {
                     listOf(
                         NavTabItem("shield", "Shield", Icons.Rounded.Shield),
                         NavTabItem("browser", "Browser", Icons.Rounded.Public),
-                        NavTabItem("domains", "Domains", Icons.Rounded.EditNote),
-                        NavTabItem("services", "Services", Icons.Rounded.Hub),
-                        NavTabItem("logs", "Logs", Icons.Rounded.Timeline),
-                        NavTabItem("toolbox", "Tools", Icons.Rounded.Construction)
+                        NavTabItem("domains", "Lists", Icons.Rounded.EditNote),
+                        NavTabItem("services", "Monitor", Icons.Rounded.Hub),
+                        NavTabItem("profile", "Profile", Icons.Rounded.Person)
                     )
                 }
 
@@ -137,26 +161,34 @@ class MainActivity : ComponentActivity() {
                                 .fillMaxSize()
                                 .padding(innerPadding)
                         ) {
-                            when (currentTab) {
-                                "shield" -> DashboardScreen(
-                                    viewModel = viewModel,
-                                    onToggleVpn = { toggleVpnProtection() },
-                                    onOpenBrowser = { currentTab = "browser" },
-                                    onOpenBulkDomains = {
-                                        openBulkOnDomains = true
-                                        currentTab = "domains"
-                                    },
-                                    onOpenServices = { currentTab = "services" }
-                                )
-                                "browser" -> BrowserScreen(viewModel = viewModel)
-                                "domains" -> DomainsScreen(
-                                    viewModel = viewModel,
-                                    openBulkEditorInitially = openBulkOnDomains,
-                                    onBulkEditorHandled = { openBulkOnDomains = false }
-                                )
-                                "services" -> ServicesMonitorScreen(viewModel = viewModel)
-                                "logs" -> LogsScreen(viewModel = viewModel)
-                                "toolbox" -> ToolboxScreen(viewModel = viewModel)
+                            AnimatedContent(
+                                targetState = currentTab,
+                                transitionSpec = {
+                                    fadeIn(animationSpec = tween(220)) togetherWith
+                                        fadeOut(animationSpec = tween(160))
+                                },
+                                label = "tabTransition"
+                            ) { tab ->
+                                when (tab) {
+                                    "shield" -> DashboardScreen(
+                                        viewModel = viewModel,
+                                        onToggleVpn = { toggleVpnProtection() },
+                                        onOpenBrowser = { currentTab = "browser" },
+                                        onOpenBulkDomains = {
+                                            openBulkOnDomains = true
+                                            currentTab = "domains"
+                                        },
+                                        onOpenServices = { currentTab = "services" }
+                                    )
+                                    "browser" -> BrowserScreen(viewModel = viewModel)
+                                    "domains" -> DomainsScreen(
+                                        viewModel = viewModel,
+                                        openBulkEditorInitially = openBulkOnDomains,
+                                        onBulkEditorHandled = { openBulkOnDomains = false }
+                                    )
+                                    "services" -> ServicesMonitorScreen(viewModel = viewModel)
+                                    "profile" -> ToolboxScreen(viewModel = viewModel)
+                                }
                             }
 
                             FloatingPrismNavBar(
@@ -172,8 +204,8 @@ class MainActivity : ComponentActivity() {
                         YtFocusPinDialog(
                             mode = mode,
                             onDismiss = { viewModel.dismissYtPinDialog() },
-                            onSetupEnable = { p1, p2 -> viewModel.submitSetupPinAndEnable(p1, p2) },
-                            onVerifyDisable = { p1 -> viewModel.submitVerifyPinAndDisable(p1) },
+                            onSetupPin = { p1, p2, enableYt -> viewModel.submitSetupPin(p1, p2, enableYt) },
+                            onVerifyPin = { p1, m -> viewModel.submitVerifyPin(p1, m) },
                             onChangePin = { cur, newP -> viewModel.submitChangeYtPin(cur, newP) }
                         )
                     }

@@ -10,97 +10,101 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
+/**
+ * Clean, neutral dark slate & frosted glass palette inspired by iOS/macOS daily-use utilities.
+ */
 object PrismColors {
-    val VoidBlack = Color(0xFF050711)
-    val DeepSpace = Color(0xFF0A0E21)
-    val GlassFillStart = Color(0x26FFFFFF)
-    val GlassFillMid = Color(0x141B2245)
-    val GlassFillEnd = Color(0x220E132B)
+    val VoidBlack = Color(0xFF0B0D12)
+    val DeepSpace = Color(0xFF12151E)
+    val ElevatedSurface = Color(0xFF171B26)
+    val CardSurface = Color(0xDE161A25)
+    val HairlineBorder = Color(0x1CFFFFFF)
 
-    val PrismCyan = Color(0xFF00F5D4)
-    val PrismBlue = Color(0xFF00BBF9)
-    val PrismViolet = Color(0xFF9B5DE5)
-    val PrismMagenta = Color(0xFFF15BB5)
-    val PrismAmber = Color(0xFFFEE440)
-    val PrismEmerald = Color(0xFF10F29C)
-    val PrismCoral = Color(0xFFFF4D6D)
+    val AccentBlue = Color(0xFF0A84FF)
+    val SuccessGreen = Color(0xFF30D158)
+    val WarningAmber = Color(0xFFFF9F0A)
+    val DangerRed = Color(0xFFFF453A)
+    val IndigoAccent = Color(0xFF5E5CE6)
 
-    val TextPrimary = Color(0xFFF6F8FF)
-    val TextSecondary = Color(0xFFA8B3CF)
-    val TextMuted = Color(0xFF6B7694)
+    // Semantic aliases preserved for clean cross-screen consistency
+    val PrismCyan = AccentBlue
+    val PrismBlue = Color(0xFF64D2FF)
+    val PrismViolet = IndigoAccent
+    val PrismMagenta = Color(0xFFBF5AF2)
+    val PrismAmber = WarningAmber
+    val PrismEmerald = SuccessGreen
+    val PrismCoral = DangerRed
+
+    val TextPrimary = Color(0xFFF4F6FA)
+    val TextSecondary = Color(0xFF939AA8)
+    val TextMuted = Color(0xFF5E6575)
 
     val PrismSpectrumBrush = Brush.linearGradient(
         colors = listOf(
-            PrismCyan,
-            PrismBlue,
-            PrismViolet,
-            PrismMagenta,
-            PrismAmber,
-            PrismCyan
+            AccentBlue,
+            Color(0xFF5AC8FA),
+            IndigoAccent
         )
     )
 
     val PrismBorderBrush = Brush.linearGradient(
         colors = listOf(
-            PrismCyan.copy(alpha = 0.72f),
-            PrismViolet.copy(alpha = 0.55f),
-            PrismMagenta.copy(alpha = 0.72f),
-            PrismBlue.copy(alpha = 0.50f)
+            Color.White.copy(alpha = 0.16f),
+            AccentBlue.copy(alpha = 0.28f),
+            Color.White.copy(alpha = 0.08f)
         )
     )
 
     val SubtleGlassBorder = Brush.linearGradient(
         colors = listOf(
-            Color.White.copy(alpha = 0.30f),
-            PrismViolet.copy(alpha = 0.22f),
-            PrismCyan.copy(alpha = 0.28f),
-            Color.White.copy(alpha = 0.10f)
+            Color.White.copy(alpha = 0.13f),
+            Color.White.copy(alpha = 0.05f)
         )
     )
 }
 
 private val PrismDarkScheme = darkColorScheme(
-    primary = PrismColors.PrismCyan,
-    onPrimary = PrismColors.VoidBlack,
-    secondary = PrismColors.PrismViolet,
+    primary = PrismColors.AccentBlue,
+    onPrimary = Color.White,
+    secondary = PrismColors.IndigoAccent,
     onSecondary = Color.White,
-    tertiary = PrismColors.PrismMagenta,
+    tertiary = PrismColors.SuccessGreen,
     background = PrismColors.VoidBlack,
     onBackground = PrismColors.TextPrimary,
     surface = PrismColors.DeepSpace,
     onSurface = PrismColors.TextPrimary,
-    surfaceVariant = Color(0xFF131833),
+    surfaceVariant = PrismColors.ElevatedSurface,
     onSurfaceVariant = PrismColors.TextSecondary,
-    error = PrismColors.PrismCoral
+    error = PrismColors.DangerRed
 )
 
 private val PrismTypography = Typography(
     headlineLarge = TextStyle(
-        fontSize = 28.sp,
+        fontSize = 27.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = (-0.5).sp,
         color = PrismColors.TextPrimary
     ),
     headlineSmall = TextStyle(
-        fontSize = 20.sp,
-        fontWeight = FontWeight.Bold,
+        fontSize = 19.sp,
+        fontWeight = FontWeight.SemiBold,
         letterSpacing = (-0.2).sp,
         color = PrismColors.TextPrimary
     ),
     titleMedium = TextStyle(
-        fontSize = 16.sp,
+        fontSize = 15.sp,
         fontWeight = FontWeight.SemiBold,
         color = PrismColors.TextPrimary
     ),
     bodyMedium = TextStyle(
-        fontSize = 14.sp,
+        fontSize = 13.5.sp,
         fontWeight = FontWeight.Normal,
         color = PrismColors.TextSecondary
     ),
     labelMedium = TextStyle(
         fontSize = 12.sp,
         fontWeight = FontWeight.Medium,
-        letterSpacing = 0.3.sp,
+        letterSpacing = 0.2.sp,
         color = PrismColors.TextSecondary
     )
 )

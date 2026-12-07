@@ -21,7 +21,15 @@ class PrismTileService : TileService() {
         super.onClick()
         val repo = PrismShieldApp.instance.repository
         if (repo.isVpnRunning.value) {
-            PrismVpnService.stop(this)
+            if (repo.hasYtPin.value && repo.shieldPinLockEnabled.value) {
+                val launch = Intent(this, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    putExtra(PrismVpnService.EXTRA_PENDING_PIN_ACTION, "deactivate")
+                }
+                startActivityAndCollapse(launch)
+            } else {
+                PrismVpnService.stop(this, pinVerified = true)
+            }
         } else {
             val prepareIntent = VpnService.prepare(this)
             if (prepareIntent == null) {

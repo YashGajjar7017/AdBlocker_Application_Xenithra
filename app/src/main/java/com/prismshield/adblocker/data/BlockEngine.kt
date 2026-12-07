@@ -32,6 +32,8 @@ class BlockEngine {
     )
 
     private val bundledSetRef = AtomicReference<PackedSortedDomainSet?>(null)
+    private val adsDomainListSetRef = AtomicReference<PackedSortedDomainSet?>(null)
+    private val adUrlPatternsRef = AtomicReference<List<String>>(emptyList())
     private val serviceMonitorRef = AtomicReference<ServiceMonitorEngine?>(null)
 
     private val snapshotRef = AtomicReference(
@@ -54,6 +56,14 @@ class BlockEngine {
 
     fun setBundledDomainSet(set: PackedSortedDomainSet?) {
         bundledSetRef.set(set)
+    }
+
+    fun setAdsDomainListSet(set: PackedSortedDomainSet?) {
+        adsDomainListSetRef.set(set)
+    }
+
+    fun setAdUrlPatterns(patterns: List<String>) {
+        adUrlPatternsRef.set(patterns)
     }
 
     fun attachServiceMonitor(monitor: ServiceMonitorEngine?) {
@@ -107,6 +117,15 @@ class BlockEngine {
         if (domain.isEmpty()) return MatchResult(isBlocked = false)
 
         val snap = snapshotRef.get()
+
+        // 0. Always-On AdsDomainList Network Blocklist (permanent across all networks)
+        adsDomainListSetRef.get()?.findMatchingSuffix(domain)?.let { matched ->
+            return MatchResult(
+                isBlocked = true,
+                reason = "AdsDomainList (Always-On)",
+                matchedRule = matched
+            )
+        }
 
         // 1. Check Custom Allowlist (exact or wildcard parent match)
         if (snap.customAllowExact.contains(domain)) {
@@ -277,7 +296,17 @@ class BlockEngine {
                 if (lowerUrl.contains(pattern)) {
                     return MatchResult(
                         isBlocked = true,
-                        reason = "Brave URL Pattern ($pattern)",
+                        reason = "Ad URL Rule ($pattern)",
+                        matchedRule = pattern
+                    )
+                }
+            }
+            val dumpedPatterns = adUrlPatternsRef.get()
+            for (pattern in dumpedPatterns) {
+                if (lowerUrl.contains(pattern)) {
+                    return MatchResult(
+                        isBlocked = true,
+                        reason = "EasyList URL Rule",
                         matchedRule = pattern
                     )
                 }
@@ -299,7 +328,8 @@ class BlockEngine {
         val snap = snapshotRef.get()
         val categoryCount = snap.enabledCategories.sumOf { BuiltInBlocklists.getBuiltInDomainsFor(it).size }
         val megaCount = if (snap.bundled500kEnabled) bundledSetRef.get()?.size ?: 0 else 0
-        return categoryCount + megaCount
+        val adsFolderCount = adsDomainListSetRef.get()?.size ?: 0
+        return categoryCount + megaCount + adsFolderCount
     }
 
     private fun extractHost(lowerUrl: String): String? {

@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -18,6 +20,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
+import java.util.zip.GZIPInputStream
 
 class PreferencesRepository(context: Context) {
 
@@ -27,6 +30,7 @@ class PreferencesRepository(context: Context) {
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val blockEngine = BlockEngine()
+    val powerTelemetry = PowerTelemetryHelper(appContext)
     val serviceMonitor = ServiceMonitorEngine(
         onPersistRules = { saveServiceWatchRules(it) },
         onSyncBlockEngine = { syncBlockEngine() }
@@ -38,6 +42,13 @@ class PreferencesRepository(context: Context) {
 
     private val _bundled500kCount = MutableStateFlow(0)
     val bundled500kCount: StateFlow<Int> = _bundled500kCount.asStateFlow()
+
+    private val _adsDomainListCount = MutableStateFlow(0)
+    val adsDomainListCount: StateFlow<Int> = _adsDomainListCount.asStateFlow()
+
+    private val _shieldPinLockEnabled =
+        MutableStateFlow(prefs.getBoolean(KEY_SHIELD_PIN_LOCK, true))
+    val shieldPinLockEnabled: StateFlow<Boolean> = _shieldPinLockEnabled.asStateFlow()
 
     private val logIdGen = AtomicLong(System.currentTimeMillis())
 
@@ -129,7 +140,31 @@ class PreferencesRepository(context: Context) {
     }
 
     private fun loadBundled500kAsync() {
+        // Load AdsDomainList (1k domains) + URL patterns immediately, then 650k mega bundle
+        try {
+            appContext.assets.open("adsdomainlist_always.txt.gz").use { stream ->
+                val adsSet = PackedSortedDomainSet.loadFromGzipStream(stream)
+                blockEngine.setAdsDomainListSet(adsSet)
+                _adsDomainListCount.value = adsSet.size
+            }
+        } catch (_: Exception) {
+        }
+
         ioScope.launch {
+            try {
+                appContext.assets.open("ad_url_patterns.txt.gz").use { stream ->
+                    val patterns = mutableListOf<String>()
+                    GZIPInputStream(stream).bufferedReader().useLines { lines ->
+                        lines.forEach { l ->
+                            val clean = l.trim()
+                            if (clean.isNotEmpty()) patterns.add(clean)
+                        }
+                    }
+                    blockEngine.setAdUrlPatterns(patterns)
+                }
+            } catch (_: Exception) {
+            }
+
             try {
                 appContext.assets.open("blocklist_500k.txt.gz").use { stream ->
                     val packed = PackedSortedDomainSet.loadFromGzipStream(stream)
@@ -139,6 +174,11 @@ class PreferencesRepository(context: Context) {
             } catch (_: Exception) {
             }
         }
+    }
+
+    fun setShieldPinLockEnabled(enabled: Boolean) {
+        _shieldPinLockEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_SHIELD_PIN_LOCK, enabled).apply()
     }
 
     fun setBundled500kEnabled(enabled: Boolean) {
@@ -741,6 +781,7 @@ class PreferencesRepository(context: Context) {
         private const val KEY_BUNDLED_500K_ENABLED = "bundled_500k_enabled"
         private const val KEY_SERVICE_WATCH_RULES = "service_watch_rules_json"
         private const val KEY_BLOCK_ALL_SERVICES = "block_all_services"
+        private const val KEY_SHIELD_PIN_LOCK = "shield_pin_lock_enabled"
 
         fun isValidTenDigitPin(pin: String): Boolean {
             return pin.length == 10 && pin.all { it in '0'..'9' }

@@ -40,8 +40,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val diagnosticResult: StateFlow<Pair<String, BlockEngine.MatchResult>?> = _diagnosticResult.asStateFlow()
 
     enum class YtPinDialogMode {
-        SETUP_TO_ENABLE,
-        VERIFY_TO_DISABLE,
+        SETUP_TO_ENABLE_YT,
+        VERIFY_TO_DISABLE_YT,
+        SETUP_SHIELD_PIN,
+        VERIFY_TO_DEACTIVATE_SHIELD,
+        VERIFY_TO_PAUSE_SHIELD,
         CHANGE_PIN
     }
 
@@ -62,16 +65,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun togglePause() {
         val next = !repository.isProtectionPaused.value
+        val ctx = getApplication<Application>()
+        if (next && repository.isVpnRunning.value &&
+            repository.hasYtPin.value && repository.shieldPinLockEnabled.value
+        ) {
+            _ytPinDialogMode.value = YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD
+            return
+        }
         repository.setProtectionPaused(next)
         if (repository.isVpnRunning.value) {
-            val ctx = getApplication<Application>()
-            ctx.startService(
-                Intent(ctx, PrismVpnService::class.java).apply {
-                    action = PrismVpnService.ACTION_TOGGLE_PAUSE
-                }
-            )
-            // Keep state aligned
-            repository.setProtectionPaused(next)
+            PrismVpnService.setPaused(ctx, pinVerified = true)
+        }
+    }
+
+    fun requestDeactivateShield(): Boolean {
+        if (!repository.isVpnRunning.value) return true
+        if (repository.hasYtPin.value && repository.shieldPinLockEnabled.value) {
+            _ytPinDialogMode.value = YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD
+            return false
+        }
+        PrismVpnService.stop(getApplication(), pinVerified = true)
+        showBanner("Shield deactivated")
+        return true
+    }
+
+    fun requestPauseShieldFromExternal() {
+        if (repository.isVpnRunning.value && !repository.isProtectionPaused.value) {
+            if (repository.hasYtPin.value && repository.shieldPinLockEnabled.value) {
+                _ytPinDialogMode.value = YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD
+            } else {
+                togglePause()
+            }
         }
     }
 
@@ -88,7 +112,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!repository.blockYtVideos.value) {
             // Turning ON YouTube Video Blocker
             if (!repository.hasYtPin.value) {
-                _ytPinDialogMode.value = YtPinDialogMode.SETUP_TO_ENABLE
+                _ytPinDialogMode.value = YtPinDialogMode.SETUP_TO_ENABLE_YT
             } else {
                 repository.setBlockYtVideos(true)
                 PrismVpnService.rebuildIfRunning(getApplication())
@@ -97,9 +121,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             // Turning OFF YouTube Video Blocker requires verifying the 10-digit PIN
             if (!repository.hasYtPin.value) {
-                _ytPinDialogMode.value = YtPinDialogMode.SETUP_TO_ENABLE
+                _ytPinDialogMode.value = YtPinDialogMode.SETUP_TO_ENABLE_YT
             } else {
-                _ytPinDialogMode.value = YtPinDialogMode.VERIFY_TO_DISABLE
+                _ytPinDialogMode.value = YtPinDialogMode.VERIFY_TO_DISABLE_YT
             }
         }
     }
@@ -108,7 +132,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _ytPinDialogMode.value = if (repository.hasYtPin.value) {
             YtPinDialogMode.CHANGE_PIN
         } else {
-            YtPinDialogMode.SETUP_TO_ENABLE
+            YtPinDialogMode.SETUP_SHIELD_PIN
         }
     }
 
@@ -116,7 +140,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _ytPinDialogMode.value = null
     }
 
-    fun submitSetupPinAndEnable(pin: String, confirmPin: String): String? {
+    fun submitSetupPin(pin: String, confirmPin: String, enableYtVideos: Boolean): String? {
         if (!com.prismshield.adblocker.data.PreferencesRepository.isValidTenDigitPin(pin)) {
             return "PIN must be exactly 10 digits (0-9)"
         }
@@ -124,23 +148,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return "PINs do not match"
         }
         repository.setYtPin(pin)
-        repository.setBlockYtVideos(true)
-        PrismVpnService.rebuildIfRunning(getApplication())
+        repository.setShieldPinLockEnabled(true)
+        if (enableYtVideos) {
+            repository.setBlockYtVideos(true)
+            PrismVpnService.rebuildIfRunning(getApplication())
+            showBanner("10-digit PIN saved • Shield & YouTube Video Blocker locked")
+        } else {
+            showBanner("10-digit Security PIN saved • Shield deactivation is now PIN-locked")
+        }
         _ytPinDialogMode.value = null
-        showBanner("10-digit Focus PIN saved & YouTube Video Blocker ON")
         return null
     }
 
-    fun submitVerifyPinAndDisable(pin: String): String? {
+    fun submitVerifyPin(pin: String, mode: YtPinDialogMode): String? {
         if (!com.prismshield.adblocker.data.PreferencesRepository.isValidTenDigitPin(pin)) {
             return "Enter your 10-digit PIN"
         }
-        if (!repository.unlockAndDisableYtVideos(pin)) {
+        if (!repository.verifyYtPin(pin)) {
             return "Incorrect 10-digit PIN"
         }
-        PrismVpnService.rebuildIfRunning(getApplication())
+        when (mode) {
+            YtPinDialogMode.VERIFY_TO_DISABLE_YT -> {
+                repository.setBlockYtVideos(false)
+                PrismVpnService.rebuildIfRunning(getApplication())
+                showBanner("YouTube Video Blocker turned OFF (Shorts remain permanently blocked)")
+            }
+            YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD -> {
+                PrismVpnService.stop(getApplication(), pinVerified = true)
+                showBanner("Shield deactivated")
+            }
+            YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD -> {
+                repository.setProtectionPaused(true)
+                PrismVpnService.setPaused(getApplication(), pinVerified = true)
+                showBanner("Shield paused")
+            }
+            else -> {}
+        }
         _ytPinDialogMode.value = null
-        showBanner("YouTube Video Blocker turned OFF (Shorts remain permanently blocked)")
         return null
     }
 
@@ -152,7 +196,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return "New PIN must be exactly 10 digits (0-9)"
         }
         _ytPinDialogMode.value = null
-        showBanner("10-digit Focus PIN updated")
+        showBanner("10-digit Security PIN updated")
         return null
     }
 

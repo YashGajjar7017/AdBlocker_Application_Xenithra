@@ -13,6 +13,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.zip.GZIPInputStream
 
 class Bundled500kAndServiceMonitorTest {
 
@@ -86,5 +87,41 @@ class Bundled500kAndServiceMonitorTest {
         assertNotNull(monitor.findBlockingRule("graph.instagram.com"))
         assertTrue(engine.evaluateDomain("graph.instagram.com").isBlocked)
         assertTrue(engine.evaluateDomain("app-telemetry.example.org").isBlocked)
+    }
+
+    @Test
+    fun `adsDomainList always blocks across all networks and ad url patterns load cleanly`() {
+        val adsFile = listOf(
+            File("src/main/assets/adsdomainlist_always.txt.gz"),
+            File("app/src/main/assets/adsdomainlist_always.txt.gz")
+        ).firstOrNull { it.exists() }
+        assertNotNull("Expected adsdomainlist_always.txt.gz to exist", adsFile)
+
+        val adsSet = adsFile!!.inputStream().use { PackedSortedDomainSet.loadFromGzipStream(it) }
+        assertTrue("Expected >= 1000 AdsDomainList domains, got ${adsSet.size}", adsSet.size >= 1000)
+
+        val patternsFile = listOf(
+            File("src/main/assets/ad_url_patterns.txt.gz"),
+            File("app/src/main/assets/ad_url_patterns.txt.gz")
+        ).firstOrNull { it.exists() }
+        assertNotNull("Expected ad_url_patterns.txt.gz to exist", patternsFile)
+
+        val patterns = GZIPInputStream(patternsFile!!.inputStream()).bufferedReader().readLines()
+            .map { it.trim() }.filter { it.isNotEmpty() }
+        assertTrue("Expected >= 1000 URL patterns, got ${patterns.size}", patterns.size >= 1000)
+
+        val engine = BlockEngine()
+        engine.setAdsDomainListSet(adsSet)
+        engine.setAdUrlPatterns(patterns)
+        // Even with categories off, 500k off, and STANDARD level, AdsDomainList is ALWAYS ON
+        engine.updateConfiguration(
+            customRules = emptyList(),
+            enabledCategories = emptySet(),
+            shieldLevel = ShieldLevel.STANDARD,
+            bundled500kEnabled = false
+        )
+        val res = engine.evaluateDomain("ad-sdk-config.youdao.com")
+        assertTrue(res.isBlocked)
+        assertEquals("AdsDomainList (Always-On)", res.reason)
     }
 }

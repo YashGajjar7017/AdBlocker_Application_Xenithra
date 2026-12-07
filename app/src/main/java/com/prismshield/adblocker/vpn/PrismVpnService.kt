@@ -43,13 +43,24 @@ class PrismVpnService : VpnService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val repo = PrismShieldApp.instance.repository
+        val pinVerified = intent?.getBooleanExtra(EXTRA_PIN_VERIFIED, false) == true
+        val pinLocked = repo.hasYtPin.value && repo.shieldPinLockEnabled.value
+
         when (intent?.action) {
             ACTION_STOP -> {
+                if (pinLocked && !pinVerified) {
+                    launchPinGate("deactivate")
+                    return START_STICKY
+                }
                 stopVpn()
                 return START_NOT_STICKY
             }
             ACTION_TOGGLE_PAUSE -> {
                 val nextPaused = !repo.isProtectionPaused.value
+                if (nextPaused && pinLocked && !pinVerified) {
+                    launchPinGate("pause")
+                    return START_STICKY
+                }
                 repo.setProtectionPaused(nextPaused)
                 updateNotification(force = true)
                 return START_STICKY
@@ -345,6 +356,14 @@ class PrismVpnService : VpnService() {
             .build()
     }
 
+    private fun launchPinGate(actionType: String) {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra(EXTRA_PENDING_PIN_ACTION, actionType)
+        }
+        startActivity(intent)
+    }
+
     private fun requestTileUpdate() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             runCatching {
@@ -370,6 +389,8 @@ class PrismVpnService : VpnService() {
         const val ACTION_STOP = "com.prismshield.adblocker.STOP_VPN"
         const val ACTION_TOGGLE_PAUSE = "com.prismshield.adblocker.TOGGLE_PAUSE"
         const val ACTION_REBUILD = "com.prismshield.adblocker.REBUILD_VPN"
+        const val EXTRA_PIN_VERIFIED = "extra_pin_verified"
+        const val EXTRA_PENDING_PIN_ACTION = "extra_pending_pin_action"
 
         private const val CHANNEL_ID = "prism_shield_vpn"
         private const val NOTIFICATION_ID = 1001
@@ -385,9 +406,18 @@ class PrismVpnService : VpnService() {
             }
         }
 
-        fun stop(context: Context) {
+        fun stop(context: Context, pinVerified: Boolean = false) {
             val intent = Intent(context, PrismVpnService::class.java).apply {
                 action = ACTION_STOP
+                putExtra(EXTRA_PIN_VERIFIED, pinVerified)
+            }
+            context.startService(intent)
+        }
+
+        fun setPaused(context: Context, pinVerified: Boolean = false) {
+            val intent = Intent(context, PrismVpnService::class.java).apply {
+                action = ACTION_TOGGLE_PAUSE
+                putExtra(EXTRA_PIN_VERIFIED, pinVerified)
             }
             context.startService(intent)
         }

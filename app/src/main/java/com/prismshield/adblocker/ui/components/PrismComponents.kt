@@ -1,11 +1,14 @@
 package com.prismshield.adblocker.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -25,9 +28,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,14 +43,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,11 +58,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.prismshield.adblocker.ui.theme.PrismColors
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
- * Animated multi-chromatic aurora/prism backdrop with floating glass light orbs.
+ * Calm, neutral dark slate background with a soft Apple-like ambient radial glow.
  */
 @Composable
 fun PrismAuroraBackground(
@@ -65,81 +68,38 @@ fun PrismAuroraBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val transition = rememberInfiniteTransition(label = "aurora")
-    val drift by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * Math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(18000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "drift"
+    val glowAlpha by animateFloatAsState(
+        targetValue = if (isShieldActive) 0.14f else 0.06f,
+        animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
+        label = "ambientAlpha"
     )
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(PrismColors.VoidBlack)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        PrismColors.VoidBlack,
+                        PrismColors.DeepSpace,
+                        PrismColors.VoidBlack
+                    )
+                )
+            )
             .drawBehind {
-                val w = size.width
-                val h = size.height
-                val intensity = if (isShieldActive) 0.32f else 0.16f
-
-                // Cyan-blue prism orb (top-left)
-                val p1 = Offset(
-                    x = w * (0.22f + 0.08f * cos(drift)),
-                    y = h * (0.16f + 0.05f * sin(drift))
-                )
+                val topCenter = Offset(size.width * 0.5f, size.height * 0.14f)
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            PrismColors.PrismCyan.copy(alpha = intensity),
-                            PrismColors.PrismBlue.copy(alpha = intensity * 0.45f),
+                            PrismColors.AccentBlue.copy(alpha = glowAlpha),
+                            PrismColors.IndigoAccent.copy(alpha = glowAlpha * 0.45f),
                             Color.Transparent
                         ),
-                        center = p1,
-                        radius = w * 0.72f
+                        center = topCenter,
+                        radius = size.width * 0.85f
                     ),
-                    radius = w * 0.72f,
-                    center = p1
-                )
-
-                // Electric violet prism orb (center-right)
-                val p2 = Offset(
-                    x = w * (0.82f + 0.08f * sin(drift * 0.8f)),
-                    y = h * (0.38f + 0.07f * cos(drift * 0.8f))
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            PrismColors.PrismViolet.copy(alpha = intensity * 1.1f),
-                            PrismColors.PrismMagenta.copy(alpha = intensity * 0.35f),
-                            Color.Transparent
-                        ),
-                        center = p2,
-                        radius = w * 0.75f
-                    ),
-                    radius = w * 0.75f,
-                    center = p2
-                )
-
-                // Neon magenta-amber prism orb (bottom-left)
-                val p3 = Offset(
-                    x = w * (0.26f + 0.10f * sin(drift + 1.5f)),
-                    y = h * (0.82f + 0.05f * cos(drift + 1.5f))
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            PrismColors.PrismMagenta.copy(alpha = intensity * 0.85f),
-                            PrismColors.PrismAmber.copy(alpha = intensity * 0.25f),
-                            Color.Transparent
-                        ),
-                        center = p3,
-                        radius = w * 0.68f
-                    ),
-                    radius = w * 0.68f,
-                    center = p3
+                    radius = size.width * 0.85f,
+                    center = topCenter
                 )
             },
         content = content
@@ -147,33 +107,35 @@ fun PrismAuroraBackground(
 }
 
 /**
- * Frosted glassy prism card with translucent crystal sheen and chromatic border.
+ * Clean frosted card with subtle hairline border and smooth state transitions.
  */
 @Composable
 fun GlassyPrismCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 24.dp,
+    cornerRadius: Dp = 20.dp,
     highlighted: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScopeContent.() -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
-    val borderBrush = if (highlighted) PrismColors.PrismBorderBrush else PrismColors.SubtleGlassBorder
-    val bgBrush = Brush.linearGradient(
-        colors = if (highlighted) {
-            listOf(
-                Color(0x30FFFFFF),
-                Color(0x241E2450),
-                Color(0x280E1B32)
-            )
+    val borderColor by animateColorAsState(
+        targetValue = if (highlighted) {
+            PrismColors.AccentBlue.copy(alpha = 0.34f)
         } else {
-            listOf(
-                Color(0x1CFFFFFF),
-                Color(0x20131936),
-                Color(0x240C1024)
-            )
-        }
+            PrismColors.HairlineBorder
+        },
+        animationSpec = tween(300),
+        label = "cardBorder"
+    )
+    val fillColor by animateColorAsState(
+        targetValue = if (highlighted) {
+            Color(0xE8181E2C)
+        } else {
+            PrismColors.CardSurface
+        },
+        animationSpec = tween(300),
+        label = "cardFill"
     )
 
     val clickMod = if (onClick != null) {
@@ -189,22 +151,8 @@ fun GlassyPrismCard(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(bgBrush, shape)
-            .border(width = if (highlighted) 1.3.dp else 1.dp, brush = borderBrush, shape = shape)
-            .drawBehind {
-                // Crisp top specular crystal bevel
-                drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = if (highlighted) 0.22f else 0.12f),
-                            Color.Transparent
-                        ),
-                        startY = 0f,
-                        endY = size.height * 0.28f
-                    ),
-                    cornerRadius = CornerRadius(cornerRadius.toPx(), cornerRadius.toPx())
-                )
-            }
+            .background(fillColor, shape)
+            .border(width = 0.85.dp, color = borderColor, shape = shape)
             .then(clickMod)
             .padding(contentPadding)
     ) {
@@ -218,185 +166,130 @@ class ColumnScopeContent(private val delegate: androidx.compose.foundation.layou
     androidx.compose.foundation.layout.ColumnScope by delegate
 
 /**
- * Animated multi-faceted geometric Prism Shield orb for the main dashboard toggle.
+ * Smooth Apple-style circular status ring with spring press/status physics.
  */
 @Composable
 fun AnimatedPrismShieldOrb(
     isActive: Boolean,
     isPaused: Boolean,
     blockedToday: Long,
+    isPinLocked: Boolean = false,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val transition = rememberInfiniteTransition(label = "prismOrb")
-    val rotation by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(14000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "rotation"
+    val ringColor by animateColorAsState(
+        targetValue = when {
+            isActive && !isPaused -> PrismColors.SuccessGreen
+            isActive && isPaused -> PrismColors.WarningAmber
+            else -> PrismColors.TextMuted
+        },
+        animationSpec = tween(420, easing = FastOutSlowInEasing),
+        label = "ringColor"
     )
-    val pulse by transition.animateFloat(
-        initialValue = 0.94f,
-        targetValue = 1.07f,
+
+    val scale by animateFloatAsState(
+        targetValue = if (isActive && !isPaused) 1.0f else 0.96f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessLow
+        ),
+        label = "orbScale"
+    )
+
+    val transition = rememberInfiniteTransition(label = "breath")
+    val breath by transition.animateFloat(
+        initialValue = 0.85f,
+        targetValue = 1.0f,
         animationSpec = infiniteRepeatable(
-            animation = tween(2000, easing = FastOutSlowInEasing),
+            animation = tween(2600, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "pulse"
+        label = "breathFloat"
     )
 
     val statusText = when {
-        isActive && isPaused -> "SHIELD PAUSED"
-        isActive -> "PRISM ACTIVE"
-        else -> "TAP TO PROTECT"
-    }
-
-    val primaryGlow = when {
-        isActive && !isPaused -> PrismColors.PrismCyan
-        isActive && isPaused -> PrismColors.PrismAmber
-        else -> PrismColors.PrismViolet.copy(alpha = 0.65f)
+        isActive && isPaused -> "PAUSED"
+        isActive -> "PROTECTED"
+        else -> "INACTIVE"
     }
 
     Box(
         modifier = modifier
-            .size(216.dp)
+            .size(196.dp)
+            .scale(scale)
             .clip(CircleShape)
             .clickable(onClick = onToggle),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val center = Offset(size.width / 2f, size.height / 2f)
-            val baseR = size.minDimension * 0.40f * (if (isActive && !isPaused) pulse else 1f)
+            val radius = size.minDimension * 0.42f
 
-            // Outer chromatic halo
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        primaryGlow.copy(alpha = if (isActive) 0.42f else 0.16f),
-                        PrismColors.PrismViolet.copy(alpha = if (isActive) 0.24f else 0.08f),
-                        PrismColors.PrismMagenta.copy(alpha = if (isActive) 0.12f else 0.02f),
-                        Color.Transparent
+            // Subtle ambient glow
+            if (isActive) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            ringColor.copy(alpha = 0.20f * breath),
+                            Color.Transparent
+                        ),
+                        center = center,
+                        radius = size.minDimension * 0.50f
                     ),
-                    center = center,
-                    radius = size.minDimension * 0.50f
-                ),
-                radius = size.minDimension * 0.50f,
+                    radius = size.minDimension * 0.50f,
+                    center = center
+                )
+            }
+
+            // Inner frosted circle
+            drawCircle(
+                color = Color(0xFF161B26),
+                radius = radius,
                 center = center
             )
 
-            // Rotating prismatic refraction ring
-            if (isActive) {
-                rotate(degrees = rotation, pivot = center) {
-                    drawCircle(
-                        brush = Brush.sweepGradient(
-                            colors = listOf(
-                                PrismColors.PrismCyan,
-                                PrismColors.PrismBlue,
-                                PrismColors.PrismViolet,
-                                PrismColors.PrismMagenta,
-                                PrismColors.PrismAmber,
-                                PrismColors.PrismCyan
-                            ),
-                            center = center
-                        ),
-                        radius = baseR * 1.12f,
-                        center = center,
-                        style = Stroke(width = 3.5f, cap = StrokeCap.Round)
-                    )
-                }
-            }
-
-            // Faceted crystal octagon backdrop
-            val sides = 8
-            val facetPath = Path()
-            for (i in 0 until sides) {
-                val angle = Math.toRadians((i * 360.0 / sides) - 90.0)
-                val pt = Offset(
-                    x = center.x + (baseR * cos(angle)).toFloat(),
-                    y = center.y + (baseR * sin(angle)).toFloat()
-                )
-                if (i == 0) facetPath.moveTo(pt.x, pt.y) else facetPath.lineTo(pt.x, pt.y)
-            }
-            facetPath.close()
-
-            drawPath(
-                path = facetPath,
-                brush = Brush.linearGradient(
-                    colors = if (isActive && !isPaused) {
-                        listOf(
-                            PrismColors.PrismCyan.copy(alpha = 0.28f),
-                            PrismColors.PrismViolet.copy(alpha = 0.34f),
-                            PrismColors.PrismMagenta.copy(alpha = 0.28f)
-                        )
-                    } else if (isActive && isPaused) {
-                        listOf(
-                            PrismColors.PrismAmber.copy(alpha = 0.25f),
-                            PrismColors.PrismViolet.copy(alpha = 0.22f)
-                        )
-                    } else {
-                        listOf(
-                            Color.White.copy(alpha = 0.08f),
-                            Color(0xFF1A1E3A).copy(alpha = 0.55f)
-                        )
-                    }
-                )
-            )
-            drawPath(
-                path = facetPath,
-                brush = if (isActive) PrismColors.PrismBorderBrush else PrismColors.SubtleGlassBorder,
-                style = Stroke(width = 3f)
-            )
-
-            // Inner prism triangle facets
-            val triTop = Offset(center.x, center.y - baseR * 0.56f)
-            val triLeft = Offset(center.x - baseR * 0.48f, center.y + baseR * 0.34f)
-            val triRight = Offset(center.x + baseR * 0.48f, center.y + baseR * 0.34f)
-            val triPath = Path().apply {
-                moveTo(triTop.x, triTop.y)
-                lineTo(triRight.x, triRight.y)
-                lineTo(triLeft.x, triLeft.y)
-                close()
-            }
-            drawPath(
-                path = triPath,
-                color = Color.White.copy(alpha = if (isActive) 0.14f else 0.05f)
-            )
-            drawPath(
-                path = triPath,
-                brush = PrismColors.PrismSpectrumBrush,
-                style = Stroke(width = 2f)
+            // Crisp progress/status ring
+            drawCircle(
+                color = ringColor.copy(alpha = if (isActive) 0.9f else 0.35f),
+                radius = radius,
+                center = center,
+                style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
             )
         }
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                imageVector = if (isActive && isPinLocked) Icons.Rounded.Lock else Icons.Rounded.Shield,
+                contentDescription = null,
+                tint = ringColor,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = if (isActive) "$blockedToday" else "OFF",
                 color = PrismColors.TextPrimary,
-                fontSize = 34.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold
             )
             Text(
-                text = if (isActive) "BLOCKED TODAY" else "TAP TO ARM",
+                text = if (isActive) "BLOCKED TODAY" else "TAP TO ACTIVATE",
                 color = PrismColors.TextSecondary,
                 fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.2.sp
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.8.sp
             )
             Spacer(modifier = Modifier.height(6.dp))
             Surface(
                 shape = RoundedCornerShape(50),
-                color = primaryGlow.copy(alpha = 0.18f),
-                border = BorderStroke(1.dp, primaryGlow.copy(alpha = 0.65f))
+                color = ringColor.copy(alpha = 0.16f),
+                border = BorderStroke(0.75.dp, ringColor.copy(alpha = 0.5f))
             ) {
                 Text(
                     text = statusText,
-                    color = PrismColors.TextPrimary,
+                    color = ringColor,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.9.sp,
+                    letterSpacing = 0.7.sp,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                 )
             }
@@ -417,23 +310,14 @@ fun FloatingPrismNavBar(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(32.dp)
+    val shape = RoundedCornerShape(26.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 10.dp)
             .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xD90E1328),
-                        Color(0xE6151B3B),
-                        Color(0xD90B1528)
-                    )
-                ),
-                shape
-            )
-            .border(1.2.dp, PrismColors.PrismBorderBrush, shape)
+            .background(Color(0xEB141823), shape)
+            .border(0.85.dp, Color(0x1FFFFFFF), shape)
             .padding(horizontal = 6.dp, vertical = 6.dp)
     ) {
         Row(
@@ -443,29 +327,23 @@ fun FloatingPrismNavBar(
         ) {
             items.forEach { item ->
                 val selected = item.id == selectedId
-                val pillShape = RoundedCornerShape(24.dp)
+                val pillShape = RoundedCornerShape(20.dp)
+                val pillBg by animateColorAsState(
+                    targetValue = if (selected) PrismColors.AccentBlue.copy(alpha = 0.18f) else Color.Transparent,
+                    animationSpec = tween(220),
+                    label = "tabBg"
+                )
+                val tintColor by animateColorAsState(
+                    targetValue = if (selected) PrismColors.AccentBlue else PrismColors.TextSecondary,
+                    animationSpec = tween(220),
+                    label = "tabTint"
+                )
+
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .clip(pillShape)
-                        .then(
-                            if (selected) {
-                                Modifier
-                                    .background(
-                                        Brush.linearGradient(
-                                            colors = listOf(
-                                                PrismColors.PrismCyan.copy(alpha = 0.25f),
-                                                PrismColors.PrismViolet.copy(alpha = 0.28f),
-                                                PrismColors.PrismMagenta.copy(alpha = 0.22f)
-                                            )
-                                        ),
-                                        pillShape
-                                    )
-                                    .border(1.dp, PrismColors.PrismBorderBrush, pillShape)
-                            } else {
-                                Modifier
-                            }
-                        )
+                        .background(pillBg, pillShape)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -478,14 +356,14 @@ fun FloatingPrismNavBar(
                         Icon(
                             imageVector = item.icon,
                             contentDescription = item.label,
-                            tint = if (selected) PrismColors.PrismCyan else PrismColors.TextSecondary,
+                            tint = tintColor,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = item.label,
                             fontSize = 10.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                             color = if (selected) PrismColors.TextPrimary else PrismColors.TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -506,7 +384,7 @@ fun SparklineBars(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(50.dp)
     ) {
         val count = buckets.size.coerceAtLeast(1)
         val gap = 4.dp.toPx()
@@ -514,20 +392,14 @@ fun SparklineBars(
 
         buckets.forEachIndexed { index, value ->
             val ratio = value.toFloat() / maxVal.toFloat()
-            val barHeight = (size.height * ratio).coerceAtLeast(4.dp.toPx())
+            val barHeight = (size.height * ratio).coerceAtLeast(3.dp.toPx())
             val x = index * (barWidth + gap)
             val y = size.height - barHeight
             drawRoundRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        PrismColors.PrismCyan,
-                        PrismColors.PrismViolet,
-                        PrismColors.PrismMagenta.copy(alpha = 0.7f)
-                    )
-                ),
+                color = if (value > 0) PrismColors.AccentBlue else Color(0x22FFFFFF),
                 topLeft = Offset(x, y),
-                size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
-                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                size = Size(barWidth, barHeight),
+                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
             )
         }
     }
@@ -542,13 +414,13 @@ fun PrismBadge(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(50),
-        color = accent.copy(alpha = 0.16f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.55f))
+        color = accent.copy(alpha = 0.14f),
+        border = BorderStroke(0.75.dp, accent.copy(alpha = 0.45f))
     ) {
         Text(
             text = text,
             color = accent,
-            fontSize = 11.sp,
+            fontSize = 10.5.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
         )
