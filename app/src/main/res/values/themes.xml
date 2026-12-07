@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.PrismShield" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">#060812</item>
+    </style>
+</resources>

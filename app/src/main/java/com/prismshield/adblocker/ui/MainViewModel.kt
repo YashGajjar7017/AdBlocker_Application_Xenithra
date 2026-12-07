@@ -1,0 +1,167 @@
+package com.prismshield.adblocker.ui
+
+import android.app.Application
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.prismshield.adblocker.PrismShieldApp
+import com.prismshield.adblocker.data.AppBypassItem
+import com.prismshield.adblocker.data.BlockEngine
+import com.prismshield.adblocker.data.DnsProvider
+import com.prismshield.adblocker.data.ListDownloader
+import com.prismshield.adblocker.data.RemoteFilterSource
+import com.prismshield.adblocker.data.RuleAction
+import com.prismshield.adblocker.data.RuleCategory
+import com.prismshield.adblocker.data.ShieldLevel
+import com.prismshield.adblocker.vpn.PrismVpnService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class MainViewModel(application: Application) : AndroidViewModel(application) {
+
+    val repository = PrismShieldApp.instance.repository
+
+    private val _installedApps = MutableStateFlow<List<AppBypassItem>>(emptyList())
+    val installedApps: StateFlow<List<AppBypassItem>> = _installedApps.asStateFlow()
+
+    private val _isDownloadingList = MutableStateFlow(false)
+    val isDownloadingList: StateFlow<Boolean> = _isDownloadingList.asStateFlow()
+
+    private val _statusBanner = MutableStateFlow<String?>(null)
+    val statusBanner: StateFlow<String?> = _statusBanner.asStateFlow()
+
+    private val _diagnosticResult = MutableStateFlow<Pair<String, BlockEngine.MatchResult>?>(null)
+    val diagnosticResult: StateFlow<Pair<String, BlockEngine.MatchResult>?> = _diagnosticResult.asStateFlow()
+
+    init {
+        loadInstalledApps()
+    }
+
+    fun clearBanner() {
+        _statusBanner.value = null
+    }
+
+    fun showBanner(msg: String) {
+        _statusBanner.value = msg
+    }
+
+    fun togglePause() {
+        val next = !repository.isProtectionPaused.value
+        repository.setProtectionPaused(next)
+        if (repository.isVpnRunning.value) {
+            val ctx = getApplication<Application>()
+            ctx.startService(
+                Intent(ctx, PrismVpnService::class.java).apply {
+                    action = PrismVpnService.ACTION_TOGGLE_PAUSE
+                }
+            )
+            // Keep state aligned
+            repository.setProtectionPaused(next)
+        }
+    }
+
+    fun setShieldLevel(level: ShieldLevel) {
+        repository.setShieldLevel(level)
+        showBanner("Shield level set to ${level.label}")
+    }
+
+    fun toggleCategory(category: RuleCategory, enabled: Boolean) {
+        repository.toggleCategory(category, enabled)
+    }
+
+    fun selectDnsProvider(provider: DnsProvider) {
+        repository.selectDnsProvider(provider)
+        showBanner("DNS switched to ${provider.name}")
+    }
+
+    fun setCustomDns(ip: String, enabled: Boolean) {
+        repository.setCustomDns(ip, enabled)
+        showBanner(if (enabled) "Custom DNS set to $ip" else "Custom DNS disabled")
+    }
+
+    fun setUseDoh(enabled: Boolean) {
+        repository.setUseDoh(enabled)
+    }
+
+    fun setAutoStartOnBoot(enabled: Boolean) {
+        repository.setAutoStartOnBoot(enabled)
+    }
+
+    fun toggleAppBypass(packageName: String) {
+        repository.toggleAppBypass(packageName)
+        loadInstalledApps()
+        PrismVpnService.rebuildIfRunning(getApplication())
+    }
+
+    fun loadInstalledApps() {
+        viewModelScope.launch {
+            val apps = withContext(Dispatchers.IO) {
+                val pm = getApplication<Application>().packageManager
+                val selfPkg = getApplication<Application>().packageName
+                val bypassed = repository.bypassedApps.value
+                val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                val resolved = pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
+                resolved
+                    .mapNotNull { info ->
+                        val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+                        if (pkg == selfPkg) return@mapNotNull null
+                        val label = info.loadLabel(pm)?.toString() ?: pkg
+                        val isSys = (info.activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                        Triple(pkg, label, isSys)
+                    }
+                    .distinctBy { it.first }
+                    .sortedWith(compareBy<Triple<String, String, Boolean>> { !bypassed.contains(it.first) }.thenBy { it.second.lowercase() })
+                    .map { (pkg, label, _) ->
+                        AppBypassItem(
+                            packageName = pkg,
+                            appName = label,
+                            isBypassed = bypassed.contains(pkg)
+                        )
+                    }
+            }
+            _installedApps.value = apps
+        }
+    }
+
+    fun importFromUrl(source: RemoteFilterSource) {
+        importFromCustomUrl(source.url, source.category, source.name)
+    }
+
+    fun importFromCustomUrl(url: String, category: RuleCategory, label: String = "Remote List") {
+        if (_isDownloadingList.value) return
+        viewModelScope.launch {
+            _isDownloadingList.value = true
+            val res = ListDownloader.fetchFilterList(url)
+            if (res.success) {
+                val count = repository.applyBulkEdit(
+                    rawText = res.rawText,
+                    replaceExisting = false,
+                    defaultAction = RuleAction.BLOCK,
+                    category = category,
+                    note = label
+                )
+                showBanner("Imported $count domains from $label")
+            } else {
+                showBanner("Import failed: ${res.errorMessage}")
+            }
+            _isDownloadingList.value = false
+        }
+    }
+
+    fun runDiagnostic(input: String) {
+        val clean = input.trim()
+        if (clean.isEmpty()) return
+        val result = if (clean.startsWith("http://") || clean.startsWith("https://")) {
+            repository.blockEngine.evaluateUrl(clean)
+        } else {
+            repository.blockEngine.evaluateDomain(clean)
+        }
+        _diagnosticResult.value = clean to result
+    }
+}

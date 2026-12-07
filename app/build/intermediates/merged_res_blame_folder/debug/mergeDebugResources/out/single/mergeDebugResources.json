@@ -1,0 +1,22 @@
+[
+    {
+        "merged": "com.prismshield.adblocker.app-debug-59:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.prismshield.adblocker.app-main-61:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "com.prismshield.adblocker.app-debug-59:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.prismshield.adblocker.app-main-61:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "com.prismshield.adblocker.app-debug-59:/drawable_ic_prism_shield.xml.flat",
+        "source": "com.prismshield.adblocker.app-main-61:/drawable/ic_prism_shield.xml"
+    },
+    {
+        "merged": "com.prismshield.adblocker.app-debug-59:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "com.prismshield.adblocker.app-main-61:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "com.prismshield.adblocker.app-debug-59:/drawable_ic_launcher_background.xml.flat",
+        "source": "com.prismshield.adblocker.app-main-61:/drawable/ic_launcher_background.xml"
+    }
+]

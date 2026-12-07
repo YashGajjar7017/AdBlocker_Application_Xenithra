@@ -1,0 +1,613 @@
+package com.prismshield.adblocker.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
+
+class PreferencesRepository(context: Context) {
+
+    private val prefs: SharedPreferences =
+        context.applicationContext.getSharedPreferences("prism_shield_prefs", Context.MODE_PRIVATE)
+
+    val blockEngine = BlockEngine()
+
+    private val logIdGen = AtomicLong(System.currentTimeMillis())
+
+    private val _isVpnRunning = MutableStateFlow(false)
+    val isVpnRunning: StateFlow<Boolean> = _isVpnRunning.asStateFlow()
+
+    private val _isProtectionPaused = MutableStateFlow(false)
+    val isProtectionPaused: StateFlow<Boolean> = _isProtectionPaused.asStateFlow()
+
+    private val _shieldLevel = MutableStateFlow(loadShieldLevel())
+    val shieldLevel: StateFlow<ShieldLevel> = _shieldLevel.asStateFlow()
+
+    private val _enabledCategories = MutableStateFlow(loadEnabledCategories())
+    val enabledCategories: StateFlow<Set<RuleCategory>> = _enabledCategories.asStateFlow()
+
+    private val _customRules = MutableStateFlow(loadCustomRules())
+    val customRules: StateFlow<List<DomainRule>> = _customRules.asStateFlow()
+
+    private val _selectedDnsProvider = MutableStateFlow(loadDnsProvider())
+    val selectedDnsProvider: StateFlow<DnsProvider> = _selectedDnsProvider.asStateFlow()
+
+    private val _customDnsIp = MutableStateFlow(prefs.getString(KEY_CUSTOM_DNS_IP, "") ?: "")
+    val customDnsIp: StateFlow<String> = _customDnsIp.asStateFlow()
+
+    private val _useCustomDns = MutableStateFlow(prefs.getBoolean(KEY_USE_CUSTOM_DNS, false))
+    val useCustomDns: StateFlow<Boolean> = _useCustomDns.asStateFlow()
+
+    private val _useDoh = MutableStateFlow(prefs.getBoolean(KEY_USE_DOH, true))
+    val useDoh: StateFlow<Boolean> = _useDoh.asStateFlow()
+
+    private val _autoStartOnBoot = MutableStateFlow(prefs.getBoolean(KEY_AUTO_START_BOOT, true))
+    val autoStartOnBoot: StateFlow<Boolean> = _autoStartOnBoot.asStateFlow()
+
+    private val _bypassedApps = MutableStateFlow(
+        prefs.getStringSet(KEY_BYPASSED_APPS, emptySet())?.toSet() ?: emptySet()
+    )
+    val bypassedApps: StateFlow<Set<String>> = _bypassedApps.asStateFlow()
+
+    private val _browserCosmeticFiltering =
+        MutableStateFlow(prefs.getBoolean(KEY_BROWSER_COSMETIC, true))
+    val browserCosmeticFiltering: StateFlow<Boolean> = _browserCosmeticFiltering.asStateFlow()
+
+    private val _browserStripTrackingParams =
+        MutableStateFlow(prefs.getBoolean(KEY_BROWSER_STRIP_PARAMS, true))
+    val browserStripTrackingParams: StateFlow<Boolean> = _browserStripTrackingParams.asStateFlow()
+
+    private val _browserUpgradeHttps =
+        MutableStateFlow(prefs.getBoolean(KEY_BROWSER_HTTPS_UPGRADE, true))
+    val browserUpgradeHttps: StateFlow<Boolean> = _browserUpgradeHttps.asStateFlow()
+
+    private val _browserBlockPopups =
+        MutableStateFlow(prefs.getBoolean(KEY_BROWSER_BLOCK_POPUPS, true))
+    val browserBlockPopups: StateFlow<Boolean> = _browserBlockPopups.asStateFlow()
+
+    private val _browserAntiFingerprint =
+        MutableStateFlow(prefs.getBoolean(KEY_BROWSER_FINGERPRINT, true))
+    val browserAntiFingerprint: StateFlow<Boolean> = _browserAntiFingerprint.asStateFlow()
+
+    private val _siteShieldsPaused = MutableStateFlow(
+        prefs.getStringSet(KEY_SITE_SHIELDS_PAUSED, emptySet())?.toSet() ?: emptySet()
+    )
+    val siteShieldsPaused: StateFlow<Set<String>> = _siteShieldsPaused.asStateFlow()
+
+    private val _stats = MutableStateFlow(loadStats())
+    val stats: StateFlow<ProtectionStats> = _stats.asStateFlow()
+
+    private val _logs = MutableStateFlow<List<TrafficLogEntry>>(emptyList())
+    val logs: StateFlow<List<TrafficLogEntry>> = _logs.asStateFlow()
+
+    init {
+        syncBlockEngine()
+    }
+
+    private fun syncBlockEngine() {
+        blockEngine.updateConfiguration(
+            customRules = _customRules.value,
+            enabledCategories = _enabledCategories.value,
+            shieldLevel = _shieldLevel.value
+        )
+    }
+
+    fun setVpnRunning(running: Boolean) {
+        _isVpnRunning.value = running
+        prefs.edit().putBoolean(KEY_WAS_VPN_ENABLED, running).apply()
+        if (!running) {
+            _isProtectionPaused.value = false
+        }
+    }
+
+    fun wasVpnEnabledBeforeReboot(): Boolean = prefs.getBoolean(KEY_WAS_VPN_ENABLED, false)
+
+    fun setProtectionPaused(paused: Boolean) {
+        _isProtectionPaused.value = paused
+    }
+
+    fun setShieldLevel(level: ShieldLevel) {
+        _shieldLevel.value = level
+        prefs.edit().putString(KEY_SHIELD_LEVEL, level.name).apply()
+        syncBlockEngine()
+    }
+
+    fun toggleCategory(category: RuleCategory, enabled: Boolean) {
+        val next = _enabledCategories.value.toMutableSet()
+        if (enabled) next.add(category) else next.remove(category)
+        _enabledCategories.value = next
+        prefs.edit().putStringSet(KEY_ENABLED_CATEGORIES, next.map { it.name }.toSet()).apply()
+        syncBlockEngine()
+    }
+
+    fun addOrUpdateRule(
+        domainInput: String,
+        action: RuleAction,
+        category: RuleCategory = RuleCategory.CUSTOM,
+        note: String = "",
+        existingId: String? = null
+    ): Boolean {
+        val parsed = DomainParser.normalizeSingle(domainInput) ?: return false
+        val current = _customRules.value.toMutableList()
+        val finalAction = if (domainInput.trim().startsWith("@@")) parsed.action else action
+
+        if (existingId != null) {
+            val idx = current.indexOfFirst { it.id == existingId }
+            if (idx >= 0) {
+                current[idx] = current[idx].copy(
+                    domain = parsed.domain,
+                    action = finalAction,
+                    category = category,
+                    note = note.trim()
+                )
+            }
+        } else {
+            val duplicateIdx = current.indexOfFirst { it.domain == parsed.domain }
+            if (duplicateIdx >= 0) {
+                current[duplicateIdx] = current[duplicateIdx].copy(
+                    action = finalAction,
+                    category = category,
+                    enabled = true,
+                    note = note.ifBlank { current[duplicateIdx].note }
+                )
+            } else {
+                current.add(
+                    0,
+                    DomainRule(
+                        id = UUID.randomUUID().toString(),
+                        domain = parsed.domain,
+                        action = finalAction,
+                        category = category,
+                        enabled = true,
+                        note = note.trim()
+                    )
+                )
+            }
+        }
+        saveCustomRules(current)
+        return true
+    }
+
+    fun toggleRuleEnabled(ruleId: String) {
+        val next = _customRules.value.map {
+            if (it.id == ruleId) it.copy(enabled = !it.enabled) else it
+        }
+        saveCustomRules(next)
+    }
+
+    fun toggleRuleAction(ruleId: String) {
+        val next = _customRules.value.map {
+            if (it.id == ruleId) {
+                it.copy(action = if (it.action == RuleAction.BLOCK) RuleAction.ALLOW else RuleAction.BLOCK)
+            } else it
+        }
+        saveCustomRules(next)
+    }
+
+    fun deleteRule(ruleId: String) {
+        saveCustomRules(_customRules.value.filterNot { it.id == ruleId })
+    }
+
+    fun clearCustomRules() {
+        saveCustomRules(emptyList())
+    }
+
+    /**
+     * Applies a bulk edit session: either merges into existing rules or replaces all custom rules.
+     * Returns count of rules imported.
+     */
+    fun applyBulkEdit(
+        rawText: String,
+        replaceExisting: Boolean,
+        defaultAction: RuleAction,
+        category: RuleCategory,
+        note: String = ""
+    ): Int {
+        val parsed = DomainParser.parseBulk(rawText)
+        val baseList = if (replaceExisting) mutableListOf() else _customRules.value.toMutableList()
+        val indexByDomain = HashMap<String, Int>(baseList.size)
+        baseList.forEachIndexed { idx, rule -> indexByDomain[rule.domain] = idx }
+
+        for (entry in parsed.entries) {
+            val effectiveAction = if (entry.action == RuleAction.ALLOW) RuleAction.ALLOW else defaultAction
+            val existingIdx = indexByDomain[entry.domain]
+            if (existingIdx != null) {
+                val old = baseList[existingIdx]
+                baseList[existingIdx] = old.copy(
+                    action = effectiveAction,
+                    category = category,
+                    enabled = true,
+                    note = note.ifBlank { old.note }
+                )
+            } else {
+                val newRule = DomainRule(
+                    id = UUID.randomUUID().toString(),
+                    domain = entry.domain,
+                    action = effectiveAction,
+                    category = category,
+                    enabled = true,
+                    note = note
+                )
+                indexByDomain[entry.domain] = baseList.size
+                baseList.add(newRule)
+            }
+        }
+
+        saveCustomRules(baseList)
+        return parsed.entries.size
+    }
+
+    fun exportCustomRulesAsText(): String {
+        val header = "# PrismShield Domain Rules Export\n# Prefix @@|| for Whitelist, plain domain for Block\n"
+        val lines = _customRules.value.map { rule ->
+            val prefix = if (rule.action == RuleAction.ALLOW) "@@||" else ""
+            val suffix = if (rule.action == RuleAction.ALLOW) "^" else ""
+            val disabledComment = if (!rule.enabled) "# [DISABLED] " else ""
+            val noteComment = if (rule.note.isNotBlank()) " # ${rule.note}" else ""
+            "$disabledComment$prefix${rule.domain}$suffix$noteComment"
+        }
+        return header + lines.joinToString("\n")
+    }
+
+    fun selectDnsProvider(provider: DnsProvider) {
+        _selectedDnsProvider.value = provider
+        _useCustomDns.value = false
+        prefs.edit()
+            .putString(KEY_DNS_PROVIDER_ID, provider.id)
+            .putBoolean(KEY_USE_CUSTOM_DNS, false)
+            .apply()
+    }
+
+    fun setCustomDns(ip: String, enabled: Boolean) {
+        _customDnsIp.value = ip.trim()
+        _useCustomDns.value = enabled && ip.isNotBlank()
+        prefs.edit()
+            .putString(KEY_CUSTOM_DNS_IP, _customDnsIp.value)
+            .putBoolean(KEY_USE_CUSTOM_DNS, _useCustomDns.value)
+            .apply()
+    }
+
+    fun setUseDoh(enabled: Boolean) {
+        _useDoh.value = enabled
+        prefs.edit().putBoolean(KEY_USE_DOH, enabled).apply()
+    }
+
+    fun setAutoStartOnBoot(enabled: Boolean) {
+        _autoStartOnBoot.value = enabled
+        prefs.edit().putBoolean(KEY_AUTO_START_BOOT, enabled).apply()
+    }
+
+    fun toggleAppBypass(packageName: String) {
+        val next = _bypassedApps.value.toMutableSet()
+        if (next.contains(packageName)) next.remove(packageName) else next.add(packageName)
+        _bypassedApps.value = next
+        prefs.edit().putStringSet(KEY_BYPASSED_APPS, next).apply()
+    }
+
+    fun setBrowserSetting(
+        cosmetic: Boolean? = null,
+        stripParams: Boolean? = null,
+        upgradeHttps: Boolean? = null,
+        blockPopups: Boolean? = null,
+        antiFingerprint: Boolean? = null
+    ) {
+        val editor = prefs.edit()
+        cosmetic?.let {
+            _browserCosmeticFiltering.value = it
+            editor.putBoolean(KEY_BROWSER_COSMETIC, it)
+        }
+        stripParams?.let {
+            _browserStripTrackingParams.value = it
+            editor.putBoolean(KEY_BROWSER_STRIP_PARAMS, it)
+        }
+        upgradeHttps?.let {
+            _browserUpgradeHttps.value = it
+            editor.putBoolean(KEY_BROWSER_HTTPS_UPGRADE, it)
+        }
+        blockPopups?.let {
+            _browserBlockPopups.value = it
+            editor.putBoolean(KEY_BROWSER_BLOCK_POPUPS, it)
+        }
+        antiFingerprint?.let {
+            _browserAntiFingerprint.value = it
+            editor.putBoolean(KEY_BROWSER_FINGERPRINT, it)
+        }
+        editor.apply()
+    }
+
+    fun toggleSiteShieldPaused(host: String) {
+        val clean = host.trim().lowercase()
+        if (clean.isEmpty()) return
+        val next = _siteShieldsPaused.value.toMutableSet()
+        if (next.contains(clean)) next.remove(clean) else next.add(clean)
+        _siteShieldsPaused.value = next
+        prefs.edit().putStringSet(KEY_SITE_SHIELDS_PAUSED, next).apply()
+    }
+
+    fun isSiteShieldPaused(host: String): Boolean {
+        val clean = host.trim().lowercase()
+        return _siteShieldsPaused.value.contains(clean)
+    }
+
+    @Synchronized
+    fun recordTrafficEvent(
+        domain: String,
+        decision: TrafficDecision,
+        reason: String,
+        latencyMs: Int,
+        source: TrafficSource,
+        queryType: String = "A"
+    ) {
+        val now = System.currentTimeMillis()
+        val entry = TrafficLogEntry(
+            id = logIdGen.incrementAndGet(),
+            timestamp = now,
+            domain = domain,
+            decision = decision,
+            reason = reason,
+            latencyMs = latencyMs,
+            source = source,
+            queryType = queryType
+        )
+        val currentLogs = _logs.value
+        val updatedLogs = ArrayList<TrafficLogEntry>(minOf(currentLogs.size + 1, MAX_LOGS))
+        updatedLogs.add(entry)
+        for (i in 0 until minOf(currentLogs.size, MAX_LOGS - 1)) {
+            updatedLogs.add(currentLogs[i])
+        }
+        _logs.value = updatedLogs
+
+        // Update stats
+        val todayKey = currentDayKey()
+        val savedDayKey = prefs.getString(KEY_STATS_DAY, todayKey)
+        val oldStats = _stats.value
+        val resetToday = savedDayKey != todayKey
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY).coerceIn(0, 23)
+        val buckets = (if (resetToday) List(24) { 0 } else oldStats.hourlyBuckets).toMutableList()
+        val topDomains = oldStats.topBlockedDomains.toMutableMap()
+
+        var blocked = oldStats.blockedCount
+        var blockedToday = if (resetToday) 0L else oldStats.blockedToday
+        var cached = oldStats.cachedCount
+        var bytesSaved = oldStats.estimatedBytesSaved
+
+        when (decision) {
+            TrafficDecision.BLOCKED -> {
+                blocked++
+                blockedToday++
+                bytesSaved += ESTIMATED_AD_BYTES_PER_BLOCK
+                buckets[hour] = buckets[hour] + 1
+                val cleanDomain = domain.lowercase()
+                topDomains[cleanDomain] = (topDomains[cleanDomain] ?: 0) + 1
+                // Keep top 40 tracked domains to bound memory
+                if (topDomains.size > 40) {
+                    val trimmed = topDomains.entries
+                        .sortedByDescending { it.value }
+                        .take(30)
+                        .associate { it.key to it.value }
+                    topDomains.clear()
+                    topDomains.putAll(trimmed)
+                }
+            }
+            TrafficDecision.CACHED -> cached++
+            else -> {}
+        }
+
+        val nextStats = ProtectionStats(
+            totalQueries = oldStats.totalQueries + 1,
+            blockedCount = blocked,
+            blockedToday = blockedToday,
+            cachedCount = cached,
+            estimatedBytesSaved = bytesSaved,
+            hourlyBuckets = buckets,
+            topBlockedDomains = topDomains
+        )
+        _stats.value = nextStats
+        persistStatsThrottled(nextStats, todayKey)
+    }
+
+    fun clearLogs() {
+        _logs.value = emptyList()
+    }
+
+    fun resetStats() {
+        val empty = ProtectionStats()
+        _stats.value = empty
+        saveStats(empty, currentDayKey())
+    }
+
+    private var lastStatsPersistTime = 0L
+
+    private fun persistStatsThrottled(stats: ProtectionStats, dayKey: String) {
+        val now = System.currentTimeMillis()
+        if (now - lastStatsPersistTime > 3000L) {
+            lastStatsPersistTime = now
+            saveStats(stats, dayKey)
+        }
+    }
+
+    private fun saveStats(stats: ProtectionStats, dayKey: String) {
+        val topJson = JSONObject()
+        stats.topBlockedDomains.forEach { (k, v) -> topJson.put(k, v) }
+        prefs.edit()
+            .putString(KEY_STATS_DAY, dayKey)
+            .putLong(KEY_TOTAL_QUERIES, stats.totalQueries)
+            .putLong(KEY_BLOCKED_COUNT, stats.blockedCount)
+            .putLong(KEY_BLOCKED_TODAY, stats.blockedToday)
+            .putLong(KEY_CACHED_COUNT, stats.cachedCount)
+            .putLong(KEY_BYTES_SAVED, stats.estimatedBytesSaved)
+            .putString(KEY_HOURLY_BUCKETS, stats.hourlyBuckets.joinToString(","))
+            .putString(KEY_TOP_DOMAINS, topJson.toString())
+            .apply()
+    }
+
+    private fun loadStats(): ProtectionStats {
+        val todayKey = currentDayKey()
+        val savedDay = prefs.getString(KEY_STATS_DAY, todayKey)
+        val isSameDay = savedDay == todayKey
+        val bucketsRaw = prefs.getString(KEY_HOURLY_BUCKETS, "") ?: ""
+        val buckets = if (isSameDay && bucketsRaw.isNotEmpty()) {
+            bucketsRaw.split(",").mapNotNull { it.toIntOrNull() }.let {
+                if (it.size == 24) it else List(24) { 0 }
+            }
+        } else {
+            List(24) { 0 }
+        }
+        val topMap = mutableMapOf<String, Int>()
+        val topRaw = prefs.getString(KEY_TOP_DOMAINS, "{}") ?: "{}"
+        try {
+            val obj = JSONObject(topRaw)
+            obj.keys().forEach { key -> topMap[key] = obj.optInt(key, 0) }
+        } catch (_: Exception) {
+        }
+        return ProtectionStats(
+            totalQueries = prefs.getLong(KEY_TOTAL_QUERIES, 0L),
+            blockedCount = prefs.getLong(KEY_BLOCKED_COUNT, 0L),
+            blockedToday = if (isSameDay) prefs.getLong(KEY_BLOCKED_TODAY, 0L) else 0L,
+            cachedCount = prefs.getLong(KEY_CACHED_COUNT, 0L),
+            estimatedBytesSaved = prefs.getLong(KEY_BYTES_SAVED, 0L),
+            hourlyBuckets = buckets,
+            topBlockedDomains = topMap
+        )
+    }
+
+    private fun saveCustomRules(rules: List<DomainRule>) {
+        _customRules.value = rules
+        val arr = JSONArray()
+        for (rule in rules) {
+            val obj = JSONObject().apply {
+                put("id", rule.id)
+                put("domain", rule.domain)
+                put("action", rule.action.name)
+                put("category", rule.category.name)
+                put("enabled", rule.enabled)
+                put("note", rule.note)
+                put("createdAt", rule.createdAt)
+            }
+            arr.put(obj)
+        }
+        prefs.edit().putString(KEY_CUSTOM_RULES, arr.toString()).apply()
+        syncBlockEngine()
+    }
+
+    private fun loadCustomRules(): List<DomainRule> {
+        val raw = prefs.getString(KEY_CUSTOM_RULES, null)
+        if (raw == null) {
+            // Seed helpful starter custom examples so the edit list feels alive immediately
+            return listOf(
+                DomainRule(
+                    id = "seed-1",
+                    domain = "*.doubleclick.net",
+                    action = RuleAction.BLOCK,
+                    category = RuleCategory.ADS,
+                    enabled = true,
+                    note = "Google DoubleClick Ad Network"
+                ),
+                DomainRule(
+                    id = "seed-2",
+                    domain = "ads.youtube.com",
+                    action = RuleAction.BLOCK,
+                    category = RuleCategory.ADS,
+                    enabled = true,
+                    note = "YouTube Ad Delivery"
+                ),
+                DomainRule(
+                    id = "seed-3",
+                    domain = "pixel.facebook.com",
+                    action = RuleAction.BLOCK,
+                    category = RuleCategory.TRACKERS,
+                    enabled = true,
+                    note = "Meta Tracking Pixel"
+                )
+            )
+        }
+        val list = mutableListOf<DomainRule>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val action = runCatching { RuleAction.valueOf(obj.getString("action")) }
+                    .getOrDefault(RuleAction.BLOCK)
+                val category = runCatching { RuleCategory.valueOf(obj.getString("category")) }
+                    .getOrDefault(RuleCategory.CUSTOM)
+                list.add(
+                    DomainRule(
+                        id = obj.optString("id", UUID.randomUUID().toString()),
+                        domain = obj.getString("domain"),
+                        action = action,
+                        category = category,
+                        enabled = obj.optBoolean("enabled", true),
+                        note = obj.optString("note", ""),
+                        createdAt = obj.optLong("createdAt", System.currentTimeMillis())
+                    )
+                )
+            }
+        } catch (_: Exception) {
+        }
+        return list
+    }
+
+    private fun loadShieldLevel(): ShieldLevel {
+        val name = prefs.getString(KEY_SHIELD_LEVEL, ShieldLevel.AGGRESSIVE.name)
+        return runCatching { ShieldLevel.valueOf(name ?: "") }.getOrDefault(ShieldLevel.AGGRESSIVE)
+    }
+
+    private fun loadEnabledCategories(): Set<RuleCategory> {
+        val saved = prefs.getStringSet(KEY_ENABLED_CATEGORIES, null)
+            ?: return setOf(
+                RuleCategory.ADS,
+                RuleCategory.TRACKERS,
+                RuleCategory.MALWARE,
+                RuleCategory.OEM_TELEMETRY
+            )
+        return saved.mapNotNull { runCatching { RuleCategory.valueOf(it) }.getOrNull() }.toSet()
+    }
+
+    private fun loadDnsProvider(): DnsProvider {
+        val id = prefs.getString(KEY_DNS_PROVIDER_ID, "cloudflare")
+        return DnsProvider.PRESETS.firstOrNull { it.id == id } ?: DnsProvider.PRESETS.first()
+    }
+
+    private fun currentDayKey(): String {
+        return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    }
+
+    companion object {
+        private const val MAX_LOGS = 400
+        private const val ESTIMATED_AD_BYTES_PER_BLOCK = 48_000L // ~48 KB avg ad payload + tracker script
+
+        private const val KEY_WAS_VPN_ENABLED = "was_vpn_enabled"
+        private const val KEY_SHIELD_LEVEL = "shield_level"
+        private const val KEY_ENABLED_CATEGORIES = "enabled_categories"
+        private const val KEY_CUSTOM_RULES = "custom_rules_json"
+        private const val KEY_DNS_PROVIDER_ID = "dns_provider_id"
+        private const val KEY_CUSTOM_DNS_IP = "custom_dns_ip"
+        private const val KEY_USE_CUSTOM_DNS = "use_custom_dns"
+        private const val KEY_USE_DOH = "use_doh"
+        private const val KEY_AUTO_START_BOOT = "auto_start_boot"
+        private const val KEY_BYPASSED_APPS = "bypassed_apps"
+        private const val KEY_BROWSER_COSMETIC = "browser_cosmetic"
+        private const val KEY_BROWSER_STRIP_PARAMS = "browser_strip_params"
+        private const val KEY_BROWSER_HTTPS_UPGRADE = "browser_https_upgrade"
+        private const val KEY_BROWSER_BLOCK_POPUPS = "browser_block_popups"
+        private const val KEY_BROWSER_FINGERPRINT = "browser_fingerprint"
+        private const val KEY_SITE_SHIELDS_PAUSED = "site_shields_paused"
+        private const val KEY_STATS_DAY = "stats_day"
+        private const val KEY_TOTAL_QUERIES = "stats_total"
+        private const val KEY_BLOCKED_COUNT = "stats_blocked"
+        private const val KEY_BLOCKED_TODAY = "stats_blocked_today"
+        private const val KEY_CACHED_COUNT = "stats_cached"
+        private const val KEY_BYTES_SAVED = "stats_bytes_saved"
+        private const val KEY_HOURLY_BUCKETS = "stats_hourly"
+        private const val KEY_TOP_DOMAINS = "stats_top_domains"
+    }
+}

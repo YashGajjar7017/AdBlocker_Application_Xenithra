@@ -1,0 +1,255 @@
+package com.prismshield.adblocker.data
+
+import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * High-speed, lock-free snapshot-based domain & URL blocking engine.
+ *
+ * Evaluation precedence (same as Brave Shields & AdGuard):
+ * 1. Custom ALLOW (whitelist) rules (exact or parent-domain match)
+ * 2. Custom BLOCK rules (exact, parent-domain, or *.wildcard match)
+ * 3. Enabled Built-in Category blocklists (exact or subdomain match)
+ * 4. Heuristic subdomain/URL checks (in AGGRESSIVE or STRICT shield levels)
+ */
+class BlockEngine {
+
+    data class MatchResult(
+        val isBlocked: Boolean,
+        val isWhitelisted: Boolean = false,
+        val reason: String = "Allowed",
+        val matchedRule: String? = null
+    )
+
+    private data class Snapshot(
+        val customAllowExact: Set<String>,
+        val customAllowWildcard: Set<String>,
+        val customBlockExact: Set<String>,
+        val customBlockWildcard: Set<String>,
+        val enabledCategories: Set<RuleCategory>,
+        val shieldLevel: ShieldLevel
+    )
+
+    private val snapshotRef = AtomicReference(
+        Snapshot(
+            customAllowExact = emptySet(),
+            customAllowWildcard = emptySet(),
+            customBlockExact = emptySet(),
+            customBlockWildcard = emptySet(),
+            enabledCategories = setOf(
+                RuleCategory.ADS,
+                RuleCategory.TRACKERS,
+                RuleCategory.MALWARE,
+                RuleCategory.OEM_TELEMETRY
+            ),
+            shieldLevel = ShieldLevel.AGGRESSIVE
+        )
+    )
+
+    fun updateConfiguration(
+        customRules: List<DomainRule>,
+        enabledCategories: Set<RuleCategory>,
+        shieldLevel: ShieldLevel
+    ) {
+        val allowExact = HashSet<String>()
+        val allowWildcard = HashSet<String>()
+        val blockExact = HashSet<String>()
+        val blockWildcard = HashSet<String>()
+
+        for (rule in customRules) {
+            if (!rule.enabled) continue
+            val clean = rule.domain.trim().trimEnd('.').lowercase()
+            if (clean.isEmpty()) continue
+
+            if (clean.startsWith("*.")) {
+                val base = clean.removePrefix("*.")
+                if (rule.action == RuleAction.ALLOW) allowWildcard.add(base) else blockWildcard.add(base)
+            } else {
+                if (rule.action == RuleAction.ALLOW) allowExact.add(clean) else blockExact.add(clean)
+            }
+        }
+
+        snapshotRef.set(
+            Snapshot(
+                customAllowExact = allowExact,
+                customAllowWildcard = allowWildcard,
+                customBlockExact = blockExact,
+                customBlockWildcard = blockWildcard,
+                enabledCategories = enabledCategories.toSet(),
+                shieldLevel = shieldLevel
+            )
+        )
+    }
+
+    /**
+     * Evaluates a domain name (e.g. "pagead2.googlesyndication.com") in O(label_count) time.
+     */
+    fun evaluateDomain(rawDomain: String): MatchResult {
+        val domain = rawDomain.trim().trimEnd('.').lowercase()
+        if (domain.isEmpty()) return MatchResult(isBlocked = false)
+
+        val snap = snapshotRef.get()
+
+        // 1. Check Custom Allowlist (exact or wildcard parent match)
+        if (snap.customAllowExact.contains(domain)) {
+            return MatchResult(
+                isBlocked = false,
+                isWhitelisted = true,
+                reason = "Whitelisted (exact)",
+                matchedRule = domain
+            )
+        }
+        findMatchingSuffix(domain, snap.customAllowWildcard)?.let { parent ->
+            return MatchResult(
+                isBlocked = false,
+                isWhitelisted = true,
+                reason = "Whitelisted (*.$parent)",
+                matchedRule = "*.$parent"
+            )
+        }
+        // Also treat exact allow entries as covering subdomains if user added "example.com"
+        findMatchingSuffix(domain, snap.customAllowExact)?.let { parent ->
+            return MatchResult(
+                isBlocked = false,
+                isWhitelisted = true,
+                reason = "Whitelisted ($parent)",
+                matchedRule = parent
+            )
+        }
+
+        // 2. Check Custom Blocklist (exact + subdomain + wildcard)
+        if (snap.customBlockExact.contains(domain)) {
+            return MatchResult(
+                isBlocked = true,
+                reason = "Custom Blocklist",
+                matchedRule = domain
+            )
+        }
+        findMatchingSuffix(domain, snap.customBlockExact)?.let { parent ->
+            return MatchResult(
+                isBlocked = true,
+                reason = "Custom Blocklist ($parent)",
+                matchedRule = parent
+            )
+        }
+        findMatchingSuffix(domain, snap.customBlockWildcard)?.let { parent ->
+            return MatchResult(
+                isBlocked = true,
+                reason = "Custom Wildcard (*.$parent)",
+                matchedRule = "*.$parent"
+            )
+        }
+
+        // 3. Check Enabled Built-in Category Packs (exact + parent suffix match)
+        for (category in snap.enabledCategories) {
+            if (category == RuleCategory.CUSTOM) continue
+            val set = BuiltInBlocklists.getBuiltInDomainsFor(category)
+            findMatchingSuffix(domain, set)?.let { matched ->
+                return MatchResult(
+                    isBlocked = true,
+                    reason = category.label,
+                    matchedRule = matched
+                )
+            }
+        }
+
+        // 4. Aggressive / Strict Brave-style heuristic prefix check
+        if (snap.shieldLevel == ShieldLevel.AGGRESSIVE || snap.shieldLevel == ShieldLevel.STRICT) {
+            for (prefix in BuiltInBlocklists.HEURISTIC_AD_SUBDOMAIN_PREFIXES) {
+                if (domain.startsWith(prefix)) {
+                    // Only trigger heuristic on subdomains (e.g. ads.site.com, not ads.com)
+                    val rest = domain.removePrefix(prefix)
+                    if (rest.contains('.')) {
+                        return MatchResult(
+                            isBlocked = true,
+                            reason = "Brave Heuristic (${prefix.trimEnd('.')})",
+                            matchedRule = "$prefix*"
+                        )
+                    }
+                }
+            }
+        }
+
+        if (snap.shieldLevel == ShieldLevel.STRICT) {
+            if (domain.contains("adserver") || domain.contains("doubleclick") ||
+                domain.contains("telemetry") || domain.contains("adtrack")
+            ) {
+                return MatchResult(
+                    isBlocked = true,
+                    reason = "Strict Keyword Shield",
+                    matchedRule = domain
+                )
+            }
+        }
+
+        return MatchResult(isBlocked = false, reason = "Allowed")
+    }
+
+    /**
+     * Evaluates a full HTTP/HTTPS request URL (used by the Brave-style Prism Browser).
+     */
+    fun evaluateUrl(rawUrl: String, pageHost: String? = null): MatchResult {
+        val lowerUrl = rawUrl.lowercase()
+        val host = extractHost(lowerUrl) ?: return MatchResult(isBlocked = false)
+
+        // If the user explicitly whitelisted the page site itself, respect per-domain allow
+        if (!pageHost.isNullOrBlank()) {
+            val pageCheck = evaluateDomain(pageHost)
+            if (pageCheck.isWhitelisted) {
+                return MatchResult(isBlocked = false, isWhitelisted = true, reason = "Site Shield Paused")
+            }
+        }
+
+        val domainMatch = evaluateDomain(host)
+        if (domainMatch.isBlocked || domainMatch.isWhitelisted) {
+            return domainMatch
+        }
+
+        val snap = snapshotRef.get()
+        if (snap.shieldLevel != ShieldLevel.STANDARD) {
+            for (pattern in BuiltInBlocklists.BRAVE_URL_AD_PATTERNS) {
+                if (lowerUrl.contains(pattern)) {
+                    return MatchResult(
+                        isBlocked = true,
+                        reason = "Brave URL Pattern ($pattern)",
+                        matchedRule = pattern
+                    )
+                }
+            }
+        }
+
+        return MatchResult(isBlocked = false, reason = "Allowed")
+    }
+
+    fun getTotalActiveBuiltinCount(): Int {
+        val snap = snapshotRef.get()
+        return snap.enabledCategories.sumOf { BuiltInBlocklists.getBuiltInDomainsFor(it).size }
+    }
+
+    private fun extractHost(lowerUrl: String): String? {
+        if (!lowerUrl.startsWith("http://") && !lowerUrl.startsWith("https://")) return null
+        val withoutScheme = lowerUrl.substringAfter("://")
+        return withoutScheme.substringBefore('/')
+            .substringBefore('?')
+            .substringBefore('#')
+            .substringBefore(':')
+            .takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * Checks `domain` and every parent domain suffix (e.g. a.b.c.com -> b.c.com -> c.com)
+     * against [set]. Returns the matching entry or null.
+     */
+    private fun findMatchingSuffix(domain: String, set: Set<String>): String? {
+        if (set.isEmpty()) return null
+        if (set.contains(domain)) return domain
+        var idx = domain.indexOf('.')
+        while (idx != -1 && idx + 1 < domain.length) {
+            val suffix = domain.substring(idx + 1)
+            if (set.contains(suffix)) {
+                return suffix
+            }
+            idx = domain.indexOf('.', idx + 1)
+        }
+        return null
+    }
+}
