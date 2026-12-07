@@ -2,6 +2,8 @@ R_DEF: Internal format may change without notice
 local
 drawable ic_launcher_background
 drawable ic_launcher_foreground
+drawable ic_prism_bg
+drawable ic_prism_fg
 drawable ic_prism_shield
 mipmap ic_launcher
 mipmap ic_launcher_round

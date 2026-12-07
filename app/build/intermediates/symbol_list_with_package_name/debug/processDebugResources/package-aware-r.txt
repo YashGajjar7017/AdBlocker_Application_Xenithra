@@ -2915,6 +2915,8 @@ drawable ic_mtrl_checked_circle
 drawable ic_mtrl_chip_checked_black
 drawable ic_mtrl_chip_checked_circle
 drawable ic_mtrl_chip_close_circle
+drawable ic_prism_bg
+drawable ic_prism_fg
 drawable ic_prism_shield
 drawable ic_search_black_24
 drawable m3_avd_hide_password

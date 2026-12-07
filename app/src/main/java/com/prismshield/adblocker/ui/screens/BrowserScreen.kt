@@ -99,6 +99,7 @@ fun BrowserScreen(viewModel: MainViewModel) {
     val upgradeHttpsEnabled by repo.browserUpgradeHttps.collectAsState()
     val blockPopupsEnabled by repo.browserBlockPopups.collectAsState()
     val antiFingerprintEnabled by repo.browserAntiFingerprint.collectAsState()
+    val blockYtVideos by repo.blockYtVideos.collectAsState()
     val siteShieldsPaused by repo.siteShieldsPaused.collectAsState()
 
     var showHome by remember { mutableStateOf(true) }
@@ -511,6 +512,17 @@ fun BrowserScreen(viewModel: MainViewModel) {
                         subtitle = "Randomizes canvas readouts & sends Do-Not-Track",
                         checked = antiFingerprintEnabled,
                         onCheckedChange = { repo.setBrowserSetting(antiFingerprint = it) }
+                    )
+                }
+                item {
+                    ShieldFeatureRow(
+                        title = "Block YouTube Videos (Shorts Always Blocked)",
+                        subtitle = "Shorts are permanently locked OFF; toggle to block all YT videos",
+                        checked = blockYtVideos,
+                        onCheckedChange = {
+                            viewModel.setBlockYtVideos(it)
+                            webViewRef?.reload()
+                        }
                     )
                 }
 

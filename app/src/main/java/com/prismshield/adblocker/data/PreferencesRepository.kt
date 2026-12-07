@@ -78,6 +78,13 @@ class PreferencesRepository(context: Context) {
         MutableStateFlow(prefs.getBoolean(KEY_BROWSER_FINGERPRINT, true))
     val browserAntiFingerprint: StateFlow<Boolean> = _browserAntiFingerprint.asStateFlow()
 
+    /** YouTube Shorts blocking is permanently active and cannot be disabled. */
+    val blockYtShortsPermanently: Boolean = true
+
+    private val _blockYtVideos =
+        MutableStateFlow(prefs.getBoolean(KEY_BLOCK_YT_VIDEOS, false))
+    val blockYtVideos: StateFlow<Boolean> = _blockYtVideos.asStateFlow()
+
     private val _siteShieldsPaused = MutableStateFlow(
         prefs.getStringSet(KEY_SITE_SHIELDS_PAUSED, emptySet())?.toSet() ?: emptySet()
     )
@@ -97,8 +104,15 @@ class PreferencesRepository(context: Context) {
         blockEngine.updateConfiguration(
             customRules = _customRules.value,
             enabledCategories = _enabledCategories.value,
-            shieldLevel = _shieldLevel.value
+            shieldLevel = _shieldLevel.value,
+            blockYtVideos = _blockYtVideos.value
         )
+    }
+
+    fun setBlockYtVideos(enabled: Boolean) {
+        _blockYtVideos.value = enabled
+        prefs.edit().putBoolean(KEY_BLOCK_YT_VIDEOS, enabled).apply()
+        syncBlockEngine()
     }
 
     fun setVpnRunning(running: Boolean) {
@@ -600,6 +614,7 @@ class PreferencesRepository(context: Context) {
         private const val KEY_BROWSER_HTTPS_UPGRADE = "browser_https_upgrade"
         private const val KEY_BROWSER_BLOCK_POPUPS = "browser_block_popups"
         private const val KEY_BROWSER_FINGERPRINT = "browser_fingerprint"
+        private const val KEY_BLOCK_YT_VIDEOS = "block_yt_videos"
         private const val KEY_SITE_SHIELDS_PAUSED = "site_shields_paused"
         private const val KEY_STATS_DAY = "stats_day"
         private const val KEY_TOTAL_QUERIES = "stats_total"

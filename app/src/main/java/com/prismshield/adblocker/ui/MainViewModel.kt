@@ -75,6 +75,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         repository.toggleCategory(category, enabled)
     }
 
+    fun setBlockYtVideos(enabled: Boolean) {
+        repository.setBlockYtVideos(enabled)
+        showBanner(
+            if (enabled) "YouTube Video Blocker enabled (Shorts remain permanently blocked)"
+            else "YouTube Video Blocker turned off (Shorts remain permanently blocked)"
+        )
+    }
+
     fun selectDnsProvider(provider: DnsProvider) {
         repository.selectDnsProvider(provider)
         showBanner("DNS switched to ${provider.name}")

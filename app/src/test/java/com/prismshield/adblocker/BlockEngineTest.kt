@@ -63,4 +63,33 @@ class BlockEngineTest {
         assertFalse(engine.evaluateDomain("ads.somepublisher.com").isBlocked)
         assertFalse(engine.evaluateUrl("https://news.site.com/pagead/banner.js").isBlocked)
     }
+
+    @Test
+    fun `youtube shorts blocked permanently while youtube videos respect toggle`() {
+        val engine = BlockEngine()
+        engine.updateConfiguration(
+            customRules = emptyList(),
+            enabledCategories = emptySet(),
+            shieldLevel = ShieldLevel.STANDARD,
+            blockYtVideos = false
+        )
+
+        // Shorts are permanently blocked even when YT videos toggle is OFF
+        assertTrue(engine.evaluateUrl("https://www.youtube.com/shorts/abc123").isBlocked)
+        assertTrue(engine.evaluateUrl("https://m.youtube.com/shorts/xyz").isBlocked)
+        // Regular video allowed when toggle is OFF
+        assertFalse(engine.evaluateUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ").isBlocked)
+        assertFalse(engine.evaluateDomain("googlevideo.com").isBlocked)
+
+        // Toggle YT Video Blocker ON
+        engine.updateConfiguration(
+            customRules = emptyList(),
+            enabledCategories = emptySet(),
+            shieldLevel = ShieldLevel.STANDARD,
+            blockYtVideos = true
+        )
+        assertTrue(engine.evaluateUrl("https://www.youtube.com/shorts/abc123").isBlocked)
+        assertTrue(engine.evaluateUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ").isBlocked)
+        assertTrue(engine.evaluateDomain("rr1---sn-4g5ednsz.googlevideo.com").isBlocked)
+    }
 }

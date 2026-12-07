@@ -1,0 +1,9 @@
+{
+  "name": "prismshield-web",
+  "version": "1.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "python3 -m http.server 3000 --directory public",
+    "start": "npx serve public"
+  }
+}

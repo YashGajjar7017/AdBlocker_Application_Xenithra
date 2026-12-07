@@ -44,6 +44,60 @@ class ShieldWebViewClient(
         }
 
         val targetHost = Uri.parse(processed).host ?: ""
+        val lowerProcessed = processed.lowercase()
+
+        // Permanent YouTube Shorts block on main frame navigation
+        if (request.isForMainFrame && repository.blockEngine.isYouTubeShortsUrl(lowerProcessed)) {
+            onSiteBlockedItem(processed, targetHost.ifEmpty { "youtube.com" }, "YouTube Shorts Shield (Permanent)")
+            repository.recordTrafficEvent(
+                domain = targetHost.ifEmpty { "youtube.com" },
+                decision = TrafficDecision.BLOCKED,
+                reason = "YouTube Shorts Shield (Permanent)",
+                latencyMs = 1,
+                source = TrafficSource.PRISM_BROWSER,
+                queryType = "SHORTS"
+            )
+            view?.loadDataWithBaseURL(
+                "https://prismshield.local/blocked",
+                CosmeticFilterScripts.buildBlockedNoticeHtml(
+                    badge = "PERMANENT FOCUS LOCK",
+                    title = "YouTube Shorts Blocked",
+                    message = "PrismShield permanently blocks YouTube Shorts so distraction reels never load."
+                ),
+                "text/html",
+                "utf-8",
+                null
+            )
+            return true
+        }
+
+        // Toggleable YouTube Video blocker on main frame navigation
+        if (request.isForMainFrame && repository.blockYtVideos.value &&
+            repository.blockEngine.isYouTubeVideoUrl(lowerProcessed)
+        ) {
+            onSiteBlockedItem(processed, targetHost.ifEmpty { "youtube.com" }, "YouTube Video Blocker (Toggle ON)")
+            repository.recordTrafficEvent(
+                domain = targetHost.ifEmpty { "youtube.com" },
+                decision = TrafficDecision.BLOCKED,
+                reason = "YouTube Video Blocker (Toggle ON)",
+                latencyMs = 1,
+                source = TrafficSource.PRISM_BROWSER,
+                queryType = "VIDEO"
+            )
+            view?.loadDataWithBaseURL(
+                "https://prismshield.local/blocked-video",
+                CosmeticFilterScripts.buildBlockedNoticeHtml(
+                    badge = "VIDEO SHIELD ON",
+                    title = "YouTube Videos Blocked",
+                    message = "YouTube Video Blocker is toggled ON. Turn the toggle OFF on the Shield or Browser menu to watch regular videos."
+                ),
+                "text/html",
+                "utf-8",
+                null
+            )
+            return true
+        }
+
         val sitePaused = currentPageHost?.let { repository.isSiteShieldPaused(it) } == true
         if (!sitePaused && targetHost.isNotEmpty()) {
             val eval = repository.blockEngine.evaluateUrl(processed, currentPageHost)
@@ -82,16 +136,32 @@ class ShieldWebViewClient(
         val host = request.url?.host?.lowercase() ?: return null
         val pageHost = currentPageHost
 
+        // Permanent YouTube Shorts block even if site shields are paused
+        if (repository.blockEngine.isYouTubeShortsUrl(url.lowercase())) {
+            onSiteBlockedItem(url, host, "YouTube Shorts Shield (Permanent)")
+            repository.recordTrafficEvent(
+                domain = host,
+                decision = TrafficDecision.BLOCKED,
+                reason = "YouTube Shorts Shield (Permanent)",
+                latencyMs = 1,
+                source = TrafficSource.PRISM_BROWSER,
+                queryType = "SHORTS"
+            )
+            return emptyResponse
+        }
+
         // Respect per-site Brave shield pause toggle
         if (pageHost != null && repository.isSiteShieldPaused(pageHost)) {
             return null
         }
 
-        // Never block main frame document unless it's explicitly in Malware or Custom Blocklist
+        // Never block main frame document unless it's explicitly in Malware, Custom Blocklist, or YT Video Shield
         val isMainFrame = request.isForMainFrame
         val eval = repository.blockEngine.evaluateUrl(url, pageHost)
         if (eval.isBlocked) {
-            if (isMainFrame && !eval.reason.contains("Custom") && !eval.reason.contains("Malware")) {
+            if (isMainFrame && !eval.reason.contains("Custom") &&
+                !eval.reason.contains("Malware") && !eval.reason.contains("YouTube")
+            ) {
                 return null
             }
             onSiteBlockedItem(url, host, eval.reason)
@@ -125,14 +195,13 @@ class ShieldWebViewClient(
             onPageUpdated(url, view?.title, false, url.startsWith("https://"))
 
             val paused = currentPageHost?.let { repository.isSiteShieldPaused(it) } == true
-            if (!paused) {
-                val script = CosmeticFilterScripts.buildShieldInjectionScript(
-                    cosmeticFiltering = repository.browserCosmeticFiltering.value,
-                    blockPopups = repository.browserBlockPopups.value,
-                    antiFingerprint = repository.browserAntiFingerprint.value
-                )
-                view?.evaluateJavascript(script, null)
-            }
+            val script = CosmeticFilterScripts.buildShieldInjectionScript(
+                cosmeticFiltering = !paused && repository.browserCosmeticFiltering.value,
+                blockPopups = !paused && repository.browserBlockPopups.value,
+                antiFingerprint = !paused && repository.browserAntiFingerprint.value,
+                blockYtVideos = repository.blockYtVideos.value
+            )
+            view?.evaluateJavascript(script, null)
         }
     }
 }

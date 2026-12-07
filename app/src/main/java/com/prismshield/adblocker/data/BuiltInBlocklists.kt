@@ -488,6 +488,36 @@ object BuiltInBlocklists {
         "vero_conv", "vero_id", "_hsenc", "_hsmi", "mkt_tok", "yclid", "wickedid"
     )
 
+    val YOUTUBE_VIDEO_DOMAINS: Set<String> = setOf(
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "youtu.be",
+        "googlevideo.com",
+        "youtubei.googleapis.com",
+        "youtube-nocookie.com",
+        "yt3.ggpht.com",
+        "i.ytimg.com"
+    )
+
+    val YOUTUBE_SHORTS_URL_PATTERNS = listOf(
+        "youtube.com/shorts",
+        "youtu.be/shorts",
+        "/shorts/",
+        "/youtubei/v1/reel/",
+        "reel_watch_sequence",
+        "reel_item_watch"
+    )
+
+    val YOUTUBE_VIDEO_URL_PATTERNS = listOf(
+        "youtube.com/watch",
+        "m.youtube.com/watch",
+        "youtu.be/",
+        "youtube.com/embed/",
+        "/youtubei/v1/player",
+        "googlevideo.com/videoplayback"
+    )
+
     fun getBuiltInDomainsFor(category: RuleCategory): Set<String> = when (category) {
         RuleCategory.ADS -> ADS_DOMAINS
         RuleCategory.TRACKERS -> TRACKER_DOMAINS

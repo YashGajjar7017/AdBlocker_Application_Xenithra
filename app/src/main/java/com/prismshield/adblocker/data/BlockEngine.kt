@@ -26,7 +26,8 @@ class BlockEngine {
         val customBlockExact: Set<String>,
         val customBlockWildcard: Set<String>,
         val enabledCategories: Set<RuleCategory>,
-        val shieldLevel: ShieldLevel
+        val shieldLevel: ShieldLevel,
+        val blockYtVideos: Boolean
     )
 
     private val snapshotRef = AtomicReference(
@@ -41,14 +42,16 @@ class BlockEngine {
                 RuleCategory.MALWARE,
                 RuleCategory.OEM_TELEMETRY
             ),
-            shieldLevel = ShieldLevel.AGGRESSIVE
+            shieldLevel = ShieldLevel.AGGRESSIVE,
+            blockYtVideos = false
         )
     )
 
     fun updateConfiguration(
         customRules: List<DomainRule>,
         enabledCategories: Set<RuleCategory>,
-        shieldLevel: ShieldLevel
+        shieldLevel: ShieldLevel,
+        blockYtVideos: Boolean = false
     ) {
         val allowExact = HashSet<String>()
         val allowWildcard = HashSet<String>()
@@ -75,7 +78,8 @@ class BlockEngine {
                 customBlockExact = blockExact,
                 customBlockWildcard = blockWildcard,
                 enabledCategories = enabledCategories.toSet(),
-                shieldLevel = shieldLevel
+                shieldLevel = shieldLevel,
+                blockYtVideos = blockYtVideos
             )
         )
     }
@@ -139,6 +143,17 @@ class BlockEngine {
             )
         }
 
+        // 2b. YouTube Video Blocker toggle (blocks system-wide YouTube video domains when armed)
+        if (snap.blockYtVideos) {
+            findMatchingSuffix(domain, BuiltInBlocklists.YOUTUBE_VIDEO_DOMAINS)?.let { matched ->
+                return MatchResult(
+                    isBlocked = true,
+                    reason = "YouTube Video Blocker (Toggle ON)",
+                    matchedRule = matched
+                )
+            }
+        }
+
         // 3. Check Enabled Built-in Category Packs (exact + parent suffix match)
         for (category in snap.enabledCategories) {
             if (category == RuleCategory.CUSTOM) continue
@@ -191,6 +206,24 @@ class BlockEngine {
         val lowerUrl = rawUrl.lowercase()
         val host = extractHost(lowerUrl) ?: return MatchResult(isBlocked = false)
 
+        // 0. Permanent YouTube Shorts Blocker (cannot be bypassed even if site shields are paused)
+        if (isYouTubeShortsUrl(lowerUrl)) {
+            return MatchResult(
+                isBlocked = true,
+                reason = "YouTube Shorts Shield (Permanent)",
+                matchedRule = "yt-shorts-permanent"
+            )
+        }
+
+        val snap = snapshotRef.get()
+        if (snap.blockYtVideos && isYouTubeVideoUrl(lowerUrl)) {
+            return MatchResult(
+                isBlocked = true,
+                reason = "YouTube Video Blocker (Toggle ON)",
+                matchedRule = "yt-video-shield"
+            )
+        }
+
         // If the user explicitly whitelisted the page site itself, respect per-domain allow
         if (!pageHost.isNullOrBlank()) {
             val pageCheck = evaluateDomain(pageHost)
@@ -204,7 +237,6 @@ class BlockEngine {
             return domainMatch
         }
 
-        val snap = snapshotRef.get()
         if (snap.shieldLevel != ShieldLevel.STANDARD) {
             for (pattern in BuiltInBlocklists.BRAVE_URL_AD_PATTERNS) {
                 if (lowerUrl.contains(pattern)) {
@@ -218,6 +250,14 @@ class BlockEngine {
         }
 
         return MatchResult(isBlocked = false, reason = "Allowed")
+    }
+
+    fun isYouTubeShortsUrl(lowerUrl: String): Boolean {
+        return BuiltInBlocklists.YOUTUBE_SHORTS_URL_PATTERNS.any { lowerUrl.contains(it) }
+    }
+
+    fun isYouTubeVideoUrl(lowerUrl: String): Boolean {
+        return BuiltInBlocklists.YOUTUBE_VIDEO_URL_PATTERNS.any { lowerUrl.contains(it) }
     }
 
     fun getTotalActiveBuiltinCount(): Int {

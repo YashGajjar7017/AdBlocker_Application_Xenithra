@@ -71,6 +71,7 @@ fun DashboardScreen(
     val stats by repo.stats.collectAsState()
     val selectedDns by repo.selectedDnsProvider.collectAsState()
     val useDoh by repo.useDoh.collectAsState()
+    val blockYtVideos by repo.blockYtVideos.collectAsState()
 
     val blockRate = if (stats.totalQueries > 0) {
         ((stats.blockedCount * 100f) / stats.totalQueries).coerceIn(0f, 100f)
@@ -257,6 +258,85 @@ fun DashboardScreen(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        // YouTube Focus Guard: Permanent Shorts Block + Toggleable Video Blocker
+        item {
+            GlassyPrismCard(highlighted = true) {
+                Text(
+                    text = "YouTube Focus Guard",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PrismColors.TextPrimary
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Permanent Shorts Shield (locked ON)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0x18FFFFFF))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                        Text(
+                            text = "YouTube Shorts Blocker",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PrismColors.TextPrimary
+                        )
+                        Text(
+                            text = "Permanently blocks /shorts/, Shorts shelves & reel feeds",
+                            fontSize = 11.sp,
+                            color = PrismColors.TextSecondary
+                        )
+                    }
+                    PrismBadge(
+                        text = "PERMANENT ON",
+                        accent = PrismColors.PrismEmerald
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Toggleable Full YouTube Video Blocker
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0x14FFFFFF))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                        Text(
+                            text = "Block YouTube Videos",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PrismColors.TextPrimary
+                        )
+                        Text(
+                            text = "Toggle ON to block all YouTube videos system-wide & in browser",
+                            fontSize = 11.sp,
+                            color = PrismColors.TextSecondary
+                        )
+                    }
+                    Switch(
+                        checked = blockYtVideos,
+                        onCheckedChange = { viewModel.setBlockYtVideos(it) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = PrismColors.VoidBlack,
+                            checkedTrackColor = PrismColors.PrismMagenta,
+                            uncheckedThumbColor = PrismColors.TextSecondary,
+                            uncheckedTrackColor = Color(0x33FFFFFF)
+                        )
+                    )
                 }
             }
         }

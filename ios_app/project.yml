@@ -1,0 +1,44 @@
+name: PrismShield
+options:
+  bundleIdPrefix: com.prismshield
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    CODE_SIGNING_ALLOWED: "NO"
+targets:
+  PrismShield:
+    type: application
+    platform: iOS
+    sources:
+      - path: PrismShield/App
+      - path: PrismShield/Engine
+      - path: PrismShield/Assets.xcassets
+    info:
+      path: PrismShield/Info.plist
+    entitlements:
+      path: PrismShield/PrismShield.entitlements
+    dependencies:
+      - target: PrismShieldTunnel
+      - target: PrismShieldSafariBlocker
+  PrismShieldTunnel:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: PrismShield/PacketTunnel
+      - path: PrismShield/Engine
+    info:
+      path: PrismShield/PacketTunnel/Info.plist
+    entitlements:
+      path: PrismShield/PacketTunnel/PrismShieldTunnel.entitlements
+  PrismShieldSafariBlocker:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: PrismShield/ContentBlocker
+      - path: PrismShield/Engine
+    info:
+      path: PrismShield/ContentBlocker/Info.plist
+    entitlements:
+      path: PrismShield/ContentBlocker/PrismShieldSafariBlocker.entitlements

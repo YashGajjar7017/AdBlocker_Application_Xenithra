@@ -46,15 +46,109 @@ object CosmeticFilterScripts {
     }
 
     /**
-     * Builds the Brave-style cosmetic CSS + anti-popup + anti-fingerprint JS payload injected into pages.
+     * Builds the Brave-style cosmetic CSS + anti-popup + anti-fingerprint + permanent YT Shorts
+     * (+ optional YT Video blocker) JS payload injected into pages.
      */
     fun buildShieldInjectionScript(
         cosmeticFiltering: Boolean,
         blockPopups: Boolean,
-        antiFingerprint: Boolean
+        antiFingerprint: Boolean,
+        blockYtVideos: Boolean = false
     ): String {
         val sb = StringBuilder()
         sb.append("(function(){ if(window.__prismShieldInjected) return; window.__prismShieldInjected = true;\n")
+
+        // Permanent YouTube Shorts Blocker (CSS + MutationObserver + SPA URL guard)
+        sb.append(
+            """
+            try {
+                const ytShortsCss = `
+                    ytd-reel-shelf-renderer,
+                    ytm-reel-shelf-renderer,
+                    ytd-rich-shelf-renderer[is-shorts],
+                    ytm-rich-section-renderer:has(a[href*="/shorts/"]),
+                    ytm-pivot-bar-item-renderer:has(.pivot-shorts),
+                    ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+                    ytd-guide-entry-renderer:has(a[title="Shorts"]),
+                    a[href^="/shorts/"],
+                    a[href*="youtube.com/shorts/"],
+                    [is-shorts],
+                    reel-item-wrapper,
+                    ytm-shorts-lockup-view-model,
+                    ytm-shorts-lockup-view-model-v2 {
+                        display: none !important;
+                        visibility: hidden !important;
+                        height: 0 !important;
+                        max-height: 0 !important;
+                        overflow: hidden !important;
+                        pointer-events: none !important;
+                    }
+                `;
+                const ytStyle = document.createElement('style');
+                ytStyle.id = 'prism-yt-shorts-permanent';
+                ytStyle.textContent = ytShortsCss;
+                (document.head || document.documentElement).appendChild(ytStyle);
+
+                const purgeShorts = () => {
+                    try {
+                        if (location.hostname.includes('youtube.com') && location.pathname.startsWith('/shorts')) {
+                            document.documentElement.innerHTML = `<body style="margin:0;background:#050711;color:#f6f8ff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:24px;">
+                                <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(0,245,212,0.45);border-radius:24px;padding:28px;max-width:360px;">
+                                    <div style="color:#00f5d4;font-weight:800;font-size:12px;letter-spacing:1.4px;">PERMANENT FOCUS LOCK</div>
+                                    <h2 style="margin:10px 0 8px;">YouTube Shorts Blocked</h2>
+                                    <p style="color:#a8b3cf;font-size:13px;line-height:1.5;">PrismShield permanently blocks YouTube Shorts to protect your focus.</p>
+                                    <button onclick="history.back()" style="margin-top:14px;background:linear-gradient(90deg,#00f5d4,#9b5de5);border:none;color:#050711;font-weight:700;padding:10px 18px;border-radius:14px;">Go Back</button>
+                                </div>
+                            </body>`;
+                            return;
+                        }
+                        document.querySelectorAll('ytm-pivot-bar-item-renderer, ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer').forEach(el => {
+                            const txt = (el.innerText || el.getAttribute('aria-label') || '').trim().toLowerCase();
+                            if (txt === 'shorts' || txt.includes('shorts')) {
+                                el.style.setProperty('display', 'none', 'important');
+                            }
+                        });
+                        document.querySelectorAll('a[href*="/shorts/"]').forEach(a => {
+                            const card = a.closest('ytm-video-with-context-renderer, ytd-rich-item-renderer, ytd-grid-video-renderer, ytd-compact-video-renderer');
+                            if (card) card.style.setProperty('display', 'none', 'important');
+                        });
+                    } catch(_) {}
+                };
+                purgeShorts();
+                const obs = new MutationObserver(purgeShorts);
+                obs.observe(document.documentElement, { childList: true, subtree: true });
+                window.addEventListener('yt-navigate-finish', purgeShorts);
+                window.addEventListener('popstate', purgeShorts);
+            } catch(e) {}
+            """.trimIndent()
+        )
+        sb.append('\n')
+
+        if (blockYtVideos) {
+            sb.append(
+                """
+                try {
+                    const checkYtVideo = () => {
+                        if (location.hostname.includes('youtube.com') || location.hostname.includes('youtu.be')) {
+                            if (location.pathname.startsWith('/watch') || location.pathname.startsWith('/embed') || location.hostname === 'youtu.be') {
+                                document.querySelectorAll('video').forEach(v => { try { v.pause(); v.src = ''; } catch(_) {} });
+                                document.documentElement.innerHTML = `<body style="margin:0;background:#050711;color:#f6f8ff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:24px;">
+                                    <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(241,91,181,0.55);border-radius:24px;padding:28px;max-width:360px;">
+                                        <div style="color:#f15bb5;font-weight:800;font-size:12px;letter-spacing:1.4px;">VIDEO SHIELD ACTIVE</div>
+                                        <h2 style="margin:10px 0 8px;">YouTube Videos Blocked</h2>
+                                        <p style="color:#a8b3cf;font-size:13px;line-height:1.5;">YouTube Video Blocker toggle is currently ON in PrismShield.</p>
+                                    </div>
+                                </body>`;
+                            }
+                        }
+                    };
+                    checkYtVideo();
+                    window.addEventListener('yt-navigate-finish', checkYtVideo);
+                } catch(e) {}
+                """.trimIndent()
+            )
+            sb.append('\n')
+        }
 
         if (cosmeticFiltering) {
             sb.append(
@@ -144,5 +238,71 @@ object CosmeticFilterScripts {
 
         sb.append("})();")
         return sb.toString()
+    }
+
+    fun buildBlockedNoticeHtml(badge: String, title: String, message: String): String {
+        return """
+            <!DOCTYPE html>
+            <html>
+            <head>
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <style>
+                body {
+                  margin: 0;
+                  min-height: 100vh;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  background: radial-gradient(circle at 20% 20%, rgba(0,245,212,0.22), transparent 50%),
+                              radial-gradient(circle at 80% 75%, rgba(155,93,229,0.26), transparent 55%),
+                              #050711;
+                  color: #f6f8ff;
+                  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+                  padding: 24px;
+                }
+                .card {
+                  max-width: 380px;
+                  width: 100%;
+                  background: rgba(255,255,255,0.08);
+                  border: 1px solid rgba(0,245,212,0.45);
+                  border-radius: 26px;
+                  padding: 28px 24px;
+                  text-align: center;
+                  box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+                }
+                .badge {
+                  display: inline-block;
+                  padding: 5px 12px;
+                  border-radius: 999px;
+                  font-size: 11px;
+                  font-weight: 800;
+                  letter-spacing: 1.2px;
+                  color: #00f5d4;
+                  background: rgba(0,245,212,0.14);
+                  border: 1px solid rgba(0,245,212,0.45);
+                }
+                h1 { font-size: 22px; margin: 14px 0 8px; }
+                p { font-size: 13px; color: #a8b3cf; line-height: 1.55; margin: 0 0 18px; }
+                button {
+                  background: linear-gradient(90deg, #00f5d4, #9b5de5);
+                  color: #050711;
+                  border: none;
+                  border-radius: 14px;
+                  padding: 11px 20px;
+                  font-weight: 800;
+                  font-size: 13px;
+                }
+              </style>
+            </head>
+            <body>
+              <div class="card">
+                <div class="badge">$badge</div>
+                <h1>$title</h1>
+                <p>$message</p>
+                <button onclick="history.back()">Go Back</button>
+              </div>
+            </body>
+            </html>
+        """.trimIndent()
     }
 }
