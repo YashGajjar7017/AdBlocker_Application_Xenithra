@@ -68,6 +68,7 @@ fun ScreenTimeScreen(viewModel: MainViewModel) {
     val limitMin by repo.screenTimeLimitMinutes.collectAsState()
     val breakMin by repo.screenTimeBreakMinutes.collectAsState()
     val usedSec by repo.screenTimeUsedSeconds.collectAsState()
+    val bypassUntilMs by repo.screenTimeBypassUntilMs.collectAsState()
     val snapshot by repo.phoneScreenTimeSnapshot.collectAsState()
 
     var customLimitInput by remember(limitMin) { mutableStateOf(limitMin.toString()) }
@@ -169,6 +170,15 @@ fun ScreenTimeScreen(viewModel: MainViewModel) {
                     color = if (usedRatio >= 0.9f) PrismColors.DangerRed else PrismColors.AccentBlue,
                     trackColor = Color(0x22FFFFFF)
                 )
+
+                val bypassRemSec = ((bypassUntilMs - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L)
+                if (bypassRemSec > 0L) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    PrismBadge(
+                        text = "BYPASS ACTIVE: ${bypassRemSec / 60}m ${bypassRemSec % 60}s LEFT",
+                        accent = PrismColors.SuccessGreen
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(14.dp))
 

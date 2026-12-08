@@ -26,7 +26,43 @@ data class PhoneScreenTimeSnapshot(
     val topUsedApps: List<AppUsageEntry> = emptyList()
 )
 
+data class ScreenTimeEvaluation(
+    val effectiveUsedSeconds: Int,
+    val isLimitReached: Boolean,
+    val isBypassActive: Boolean,
+    val bypassRemainingSeconds: Long
+)
+
 object ScreenTimeMonitor {
+
+    fun evaluateScreenTimeProgress(
+        rawTotalTodaySeconds: Int,
+        baselineSeconds: Int,
+        limitMinutes: Int,
+        bypassUntilMs: Long,
+        nowMs: Long
+    ): ScreenTimeEvaluation {
+        val effectiveUsed = if (rawTotalTodaySeconds >= baselineSeconds) {
+            rawTotalTodaySeconds - baselineSeconds
+        } else {
+            // Midnight rollover reset OS counter
+            rawTotalTodaySeconds
+        }.coerceAtLeast(0)
+
+        val bypassRemainingSec = if (bypassUntilMs > nowMs) {
+            ((bypassUntilMs - nowMs) / 1000L).coerceAtLeast(1L)
+        } else 0L
+        val isBypass = bypassRemainingSec > 0L
+        val limitSec = limitMinutes.coerceAtLeast(1) * 60
+        val reached = !isBypass && effectiveUsed >= limitSec
+
+        return ScreenTimeEvaluation(
+            effectiveUsedSeconds = effectiveUsed,
+            isLimitReached = reached,
+            isBypassActive = isBypass,
+            bypassRemainingSeconds = bypassRemainingSec
+        )
+    }
 
     fun hasUsageAccess(context: Context): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return false

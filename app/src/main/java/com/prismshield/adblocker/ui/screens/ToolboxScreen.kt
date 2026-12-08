@@ -161,10 +161,37 @@ fun ToolboxScreen(viewModel: MainViewModel) {
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Process CPU Time: ${String.format("%.1f s", powerProfile.appCpuSeconds)}",
-                    fontSize = 11.sp,
-                    color = PrismColors.TextMuted
+                    text = "Total Battery Used: ${String.format("%.1f mAh", powerProfile.totalDeviceConsumedMah)} (${String.format("%.2f Wh", powerProfile.totalDeviceConsumedWh)}) • Session Drop: ${powerProfile.sessionPercentUsed}%",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = PrismColors.SuccessGreen
                 )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "App Total Used: ${String.format("%.2f mAh", powerProfile.totalAppConsumedMah)} (${String.format("%.3f Wh", powerProfile.totalAppConsumedWh)})" +
+                        if (powerProfile.remainingChargeMah > 0.0) " • Remaining: ${powerProfile.remainingChargeMah.toInt()} mAh" else "",
+                    fontSize = 11.5.sp,
+                    color = PrismColors.TextSecondary
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Process CPU Time: ${String.format("%.1f s", powerProfile.appCpuSeconds)}",
+                        fontSize = 11.sp,
+                        color = PrismColors.TextMuted
+                    )
+                    Text(
+                        text = "Reset Totals",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrismColors.AccentBlue,
+                        modifier = Modifier.clickable { repo.powerTelemetry.resetSessionTotals() }
+                    )
+                }
             }
         }
 

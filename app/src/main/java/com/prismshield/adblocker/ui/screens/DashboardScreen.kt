@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Security
@@ -70,7 +71,8 @@ fun DashboardScreen(
     onToggleVpn: () -> Unit,
     onOpenScreenTime: () -> Unit,
     onOpenBulkDomains: () -> Unit,
-    onOpenServices: () -> Unit = {}
+    onOpenServices: () -> Unit = {},
+    onOpenSidebar: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val repo = viewModel.repository
@@ -109,29 +111,48 @@ fun DashboardScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Clean Daily-Use Header
+        // Clean Daily-Use Header with Sidebar Drawer Trigger
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "PrismShield",
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = PrismColors.TextPrimary
-                    )
-                    Text(
-                        text = if (isVpnRunning) {
-                            "Active • ${if (useDoh) "Encrypted DoH" else selectedDns.name}"
-                        } else {
-                            "Network & Browser Privacy Shield"
-                        },
-                        fontSize = 12.sp,
-                        color = PrismColors.TextSecondary
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        onClick = onOpenSidebar,
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0x18FFFFFF),
+                        border = BorderStroke(0.75.dp, Color(0x22FFFFFF)),
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Rounded.Menu,
+                                contentDescription = "All Services Sidebar",
+                                tint = PrismColors.TextPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = "PrismShield",
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = PrismColors.TextPrimary
+                        )
+                        Text(
+                            text = if (isVpnRunning) {
+                                "Active • ${if (useDoh) "Encrypted DoH" else selectedDns.name}"
+                            } else {
+                                "Network & Privacy Shield"
+                            },
+                            fontSize = 11.5.sp,
+                            color = PrismColors.TextSecondary
+                        )
+                    }
                 }
                 PrismBadge(
                     text = "${formatCompact(totalRuleCount.toLong())} Rules",
@@ -268,6 +289,30 @@ fun DashboardScreen(
                         label = "Device Draw",
                         value = String.format("%.2f A", powerProfile.deviceCurrentAmps),
                         sub = String.format("%.1f W", powerProfile.devicePowerWatts)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PowerMetricBox(
+                        modifier = Modifier.weight(1f),
+                        label = "Total Used (Phone)",
+                        value = String.format("%.1f mAh", powerProfile.totalDeviceConsumedMah),
+                        sub = "${powerProfile.sessionPercentUsed}% drop • ${String.format("%.2f Wh", powerProfile.totalDeviceConsumedWh)}"
+                    )
+                    PowerMetricBox(
+                        modifier = Modifier.weight(1f),
+                        label = "Total Used (App)",
+                        value = String.format("%.2f mAh", powerProfile.totalAppConsumedMah),
+                        sub = if (powerProfile.remainingChargeMah > 0.0) {
+                            "${powerProfile.remainingChargeMah.toInt()} mAh left"
+                        } else {
+                            String.format("%.3f Wh", powerProfile.totalAppConsumedWh)
+                        }
                     )
                 }
             }

@@ -44,6 +44,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -67,8 +68,14 @@ import com.prismshield.adblocker.ui.components.PrismBadge
 import com.prismshield.adblocker.ui.theme.PrismColors
 
 @Composable
-fun SecurityCenterScreen(viewModel: MainViewModel) {
-    var selectedSection by remember { mutableIntStateOf(0) }
+fun SecurityCenterScreen(
+    viewModel: MainViewModel,
+    initialSection: Int = 0
+) {
+    var selectedSection by remember { mutableIntStateOf(initialSection) }
+    LaunchedEffect(initialSection) {
+        selectedSection = initialSection
+    }
     val sections = listOf("App Firewall", "Malware Scan")
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -464,198 +471,3 @@ private fun ScanResultCard(
     }
 }
 
-@Composable
-private fun ScreenTimeSection(viewModel: MainViewModel) {
-    val repo = viewModel.repository
-    val enabled by repo.screenTimeEnabled.collectAsState()
-    val limitMin by repo.screenTimeLimitMinutes.collectAsState()
-    val breakMin by repo.screenTimeBreakMinutes.collectAsState()
-    val usedSec by repo.screenTimeUsedSeconds.collectAsState()
-
-    var customLimitInput by remember(limitMin) { mutableStateOf(limitMin.toString()) }
-    var customBreakInput by remember(breakMin) { mutableStateOf(breakMin.toString()) }
-
-    val limitSec = (limitMin * 60).coerceAtLeast(1)
-    val usedRatio = (usedSec.toFloat() / limitSec.toFloat()).coerceIn(0f, 1f)
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            GlassyPrismCard(highlighted = true) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.Timer, contentDescription = null, tint = PrismColors.AccentBlue)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text("Screen Time Blackhole Lock", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = PrismColors.TextPrimary)
-                            Text("Drops icons into empty wallpaper & blackhole vortex until break ends", fontSize = 11.sp, color = PrismColors.TextSecondary)
-                        }
-                    }
-                    Switch(
-                        checked = enabled,
-                        onCheckedChange = { repo.setScreenTimeConfig(enabled = it) },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = PrismColors.AccentBlue
-                        )
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "Used: ${usedSec / 60}m ${usedSec % 60}s / ${limitMin}m",
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = PrismColors.TextPrimary
-                    )
-                    Text(
-                        text = "Break: ${breakMin}m",
-                        fontSize = 12.5.sp,
-                        color = PrismColors.AccentBlue
-                    )
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                LinearProgressIndicator(
-                    progress = { usedRatio },
-                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(6.dp)),
-                    color = PrismColors.AccentBlue,
-                    trackColor = Color(0x22FFFFFF)
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Test Blackhole Animation Button
-                Button(
-                    onClick = { viewModel.triggerBlackholeTest() },
-                    modifier = Modifier.fillMaxWidth().height(44.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PrismColors.AccentBlue,
-                        contentColor = Color.White
-                    )
-                ) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Test Blackhole Animation", fontWeight = FontWeight.SemiBold)
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                OutlinedButton(
-                    onClick = {
-                        repo.resetScreenTimeUsageAndLock()
-                        viewModel.showBanner("Screen time usage reset to 0m")
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Reset Active Timer", fontSize = 12.sp, color = PrismColors.TextSecondary)
-                }
-            }
-        }
-
-        // Custom Screen Time Limit Config
-        item {
-            GlassyPrismCard {
-                Text("Custom Screen Time Limit (Minutes)", fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = PrismColors.TextPrimary)
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(15, 30, 45, 60, 90, 120).forEach { mins ->
-                        FilterChip(
-                            selected = limitMin == mins,
-                            onClick = {
-                                repo.setScreenTimeConfig(limitMinutes = mins)
-                                customLimitInput = mins.toString()
-                            },
-                            label = { Text("${mins}m") },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = PrismColors.AccentBlue.copy(alpha = 0.22f),
-                                selectedLabelColor = PrismColors.AccentBlue
-                            )
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = customLimitInput,
-                        onValueChange = { customLimitInput = it.filter { c -> c.isDigit() }.take(3) },
-                        label = { Text("Custom limit (min)") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        onClick = {
-                            customLimitInput.toIntOrNull()?.let {
-                                repo.setScreenTimeConfig(limitMinutes = it)
-                                viewModel.showBanner("Screen limit set to ${it}m")
-                            }
-                        }
-                    ) { Text("Set") }
-                }
-            }
-        }
-
-        // Custom Break / Continue After Time Config
-        item {
-            GlassyPrismCard {
-                Text("Continue After Break Time (Minutes)", fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = PrismColors.TextPrimary)
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(5, 10, 15, 30, 60).forEach { mins ->
-                        FilterChip(
-                            selected = breakMin == mins,
-                            onClick = {
-                                repo.setScreenTimeConfig(breakMinutes = mins)
-                                customBreakInput = mins.toString()
-                            },
-                            label = { Text("${mins}m") },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = PrismColors.AccentBlue.copy(alpha = 0.22f),
-                                selectedLabelColor = PrismColors.AccentBlue
-                            )
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = customBreakInput,
-                        onValueChange = { customBreakInput = it.filter { c -> c.isDigit() }.take(3) },
-                        label = { Text("Custom break (min)") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        onClick = {
-                            customBreakInput.toIntOrNull()?.let {
-                                repo.setScreenTimeConfig(breakMinutes = it)
-                                viewModel.showBanner("Break duration set to ${it}m")
-                            }
-                        }
-                    ) { Text("Set") }
-                }
-            }
-        }
-    }
-}

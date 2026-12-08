@@ -1,5 +1,6 @@
 package com.prismshield.adblocker.ui.components
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -16,6 +18,8 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -23,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,13 +48,14 @@ fun YtFocusPinDialog(
     mode: YtPinDialogMode,
     onDismiss: () -> Unit,
     onSetupPin: (pin: String, confirm: String, enableYtVideos: Boolean) -> String?,
-    onVerifyPin: (pin: String, mode: YtPinDialogMode) -> String?,
+    onVerifyPin: (pin: String, mode: YtPinDialogMode, extraBypassMinutes: Int) -> String?,
     onChangePin: (currentPin: String, newPin: String) -> String?
 ) {
     var pin1 by remember(mode) { mutableStateOf("") }
     var pin2 by remember(mode) { mutableStateOf("") }
     var showDigits by remember(mode) { mutableStateOf(false) }
     var errorMsg by remember(mode) { mutableStateOf<String?>(null) }
+    var selectedBypassMin by remember(mode) { mutableIntStateOf(15) }
 
     val isSetup = mode == YtPinDialogMode.SETUP_TO_ENABLE_YT || mode == YtPinDialogMode.SETUP_SHIELD_PIN
     val isVerify = mode == YtPinDialogMode.VERIFY_TO_DISABLE_YT ||
@@ -156,6 +162,37 @@ fun YtFocusPinDialog(
                     )
                 }
 
+                if (mode == YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME) {
+                    Text(
+                        text = "Extend Bypass Time After Unlock:",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrismColors.TextPrimary
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(
+                            5 to "+5m",
+                            15 to "+15m",
+                            30 to "+30m",
+                            60 to "+60m",
+                            0 to "Disable"
+                        ).forEach { (mins, lbl) ->
+                            FilterChip(
+                                selected = selectedBypassMin == mins,
+                                onClick = { selectedBypassMin = mins },
+                                label = { Text(lbl, fontSize = 11.sp) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = PrismColors.AccentBlue.copy(alpha = 0.24f),
+                                    selectedLabelColor = PrismColors.AccentBlue
+                                )
+                            )
+                        }
+                    }
+                }
+
                 errorMsg?.let { err ->
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -172,7 +209,7 @@ fun YtFocusPinDialog(
                 onClick = {
                     errorMsg = when {
                         isSetup -> onSetupPin(pin1, pin2, mode == YtPinDialogMode.SETUP_TO_ENABLE_YT)
-                        isVerify -> onVerifyPin(pin1, mode)
+                        isVerify -> onVerifyPin(pin1, mode, selectedBypassMin)
                         else -> onChangePin(pin1, pin2)
                     }
                 },

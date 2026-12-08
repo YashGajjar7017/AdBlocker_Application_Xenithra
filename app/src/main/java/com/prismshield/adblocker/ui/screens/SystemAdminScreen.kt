@@ -40,6 +40,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -67,11 +68,17 @@ import com.prismshield.adblocker.ui.theme.PrismColors
 import com.prismshield.adblocker.vpn.PrismDeviceAdminReceiver
 
 @Composable
-fun SystemAdminScreen(viewModel: MainViewModel) {
+fun SystemAdminScreen(
+    viewModel: MainViewModel,
+    initialSubtab: Int = 0
+) {
     val context = LocalContext.current
     val isRooted by viewModel.isRooted.collectAsState()
     val isLoading by viewModel.isLoadingSystem.collectAsState()
-    var subtab by remember { mutableIntStateOf(0) } // 0 = Processes, 1 = System App Remover
+    var subtab by remember { mutableIntStateOf(initialSubtab) } // 0 = Processes, 1 = System App Remover
+    LaunchedEffect(initialSubtab) {
+        subtab = initialSubtab
+    }
     val hasDeviceAdmin = remember(subtab) { ScreenTimeMonitor.isDeviceAdminActive(context) }
 
     Column(modifier = Modifier.fillMaxSize()) {

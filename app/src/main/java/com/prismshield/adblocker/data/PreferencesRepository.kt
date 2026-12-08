@@ -159,9 +159,22 @@ class PreferencesRepository(context: Context) {
         MutableStateFlow(prefs.getLong(KEY_SCREEN_TIME_LOCK_UNTIL, 0L))
     val screenTimeLockUntilMs: StateFlow<Long> = _screenTimeLockUntilMs.asStateFlow()
 
+    private val _screenTimeBypassUntilMs =
+        MutableStateFlow(prefs.getLong(KEY_SCREEN_TIME_BYPASS_UNTIL, 0L))
+    val screenTimeBypassUntilMs: StateFlow<Long> = _screenTimeBypassUntilMs.asStateFlow()
+
+    private val _screenTimeBaselineSeconds =
+        MutableStateFlow(prefs.getInt(KEY_SCREEN_TIME_BASELINE_SEC, 0))
+
     private val _phoneScreenTimeSnapshot =
         MutableStateFlow(PhoneScreenTimeSnapshot())
     val phoneScreenTimeSnapshot: StateFlow<PhoneScreenTimeSnapshot> = _phoneScreenTimeSnapshot.asStateFlow()
+
+    private val _todos = MutableStateFlow(loadTodos())
+    val todos: StateFlow<List<TodoItem>> = _todos.asStateFlow()
+
+    private val _calendarEvents = MutableStateFlow(loadCalendarEvents())
+    val calendarEvents: StateFlow<List<CalendarJournalEntry>> = _calendarEvents.asStateFlow()
 
     init {
         blockEngine.attachServiceMonitor(serviceMonitor)
@@ -184,7 +197,20 @@ class PreferencesRepository(context: Context) {
         val snap = ScreenTimeMonitor.queryTotalPhoneScreenTime(appContext)
         _phoneScreenTimeSnapshot.value = snap
         if (snap.hasUsagePermission) {
-            _screenTimeUsedSeconds.value = snap.totalPhoneSecondsToday.toInt()
+            val raw = snap.totalPhoneSecondsToday.toInt()
+            if (raw < _screenTimeBaselineSeconds.value) {
+                // Midnight rollover
+                _screenTimeBaselineSeconds.value = 0
+                prefs.edit().putInt(KEY_SCREEN_TIME_BASELINE_SEC, 0).apply()
+            }
+            val eval = ScreenTimeMonitor.evaluateScreenTimeProgress(
+                rawTotalTodaySeconds = raw,
+                baselineSeconds = _screenTimeBaselineSeconds.value,
+                limitMinutes = _screenTimeLimitMinutes.value,
+                bypassUntilMs = _screenTimeBypassUntilMs.value,
+                nowMs = System.currentTimeMillis()
+            )
+            _screenTimeUsedSeconds.value = eval.effectiveUsedSeconds
         }
     }
 
@@ -203,35 +229,55 @@ class PreferencesRepository(context: Context) {
                 val lockUntil = _screenTimeLockUntilMs.value
                 if (lockUntil > 0L) {
                     if (now >= lockUntil) {
+                        val rawNow = if (_phoneScreenTimeSnapshot.value.hasUsagePermission) {
+                            _phoneScreenTimeSnapshot.value.totalPhoneSecondsToday.toInt()
+                        } else 0
                         _screenTimeLockUntilMs.value = 0L
+                        _screenTimeBaselineSeconds.value = rawNow
                         _screenTimeUsedSeconds.value = 0
                         prefs.edit()
                             .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, 0L)
+                            .putInt(KEY_SCREEN_TIME_BASELINE_SEC, rawNow)
                             .putInt(KEY_SCREEN_TIME_USED_SEC, 0)
                             .apply()
+                        recordJournalSystemEvent("Screen Time Break Finished", "Phone unlocked after break")
                     }
                     continue
                 }
+
                 if (_screenTimeEnabled.value && (pm?.isInteractive != false)) {
                     val snap = _phoneScreenTimeSnapshot.value
-                    val nextSec = if (snap.hasUsagePermission) {
+                    val rawUsed = if (snap.hasUsagePermission) {
                         snap.totalPhoneSecondsToday.toInt()
                     } else {
-                        _screenTimeUsedSeconds.value + 1
+                        _screenTimeBaselineSeconds.value + _screenTimeUsedSeconds.value + 1
                     }
-                    _screenTimeUsedSeconds.value = nextSec
-                    if (nextSec % 5 == 0) {
-                        prefs.edit().putInt(KEY_SCREEN_TIME_USED_SEC, nextSec).apply()
+
+                    val eval = ScreenTimeMonitor.evaluateScreenTimeProgress(
+                        rawTotalTodaySeconds = rawUsed,
+                        baselineSeconds = _screenTimeBaselineSeconds.value,
+                        limitMinutes = _screenTimeLimitMinutes.value,
+                        bypassUntilMs = _screenTimeBypassUntilMs.value,
+                        nowMs = now
+                    )
+
+                    _screenTimeUsedSeconds.value = eval.effectiveUsedSeconds
+                    if (eval.effectiveUsedSeconds % 5 == 0) {
+                        prefs.edit().putInt(KEY_SCREEN_TIME_USED_SEC, eval.effectiveUsedSeconds).apply()
                     }
-                    val limitSec = _screenTimeLimitMinutes.value.coerceAtLeast(1) * 60
-                    if (nextSec >= limitSec) {
+
+                    if (eval.isLimitReached) {
                         val breakMs = _screenTimeBreakMinutes.value.coerceAtLeast(1) * 60_000L
                         val targetUntil = now + breakMs
                         _screenTimeLockUntilMs.value = targetUntil
                         prefs.edit()
                             .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, targetUntil)
-                            .putInt(KEY_SCREEN_TIME_USED_SEC, nextSec)
+                            .putInt(KEY_SCREEN_TIME_USED_SEC, eval.effectiveUsedSeconds)
                             .apply()
+                        recordJournalSystemEvent(
+                            "Screen Time Limit Reached",
+                            "Blackhole lock started for ${_screenTimeBreakMinutes.value} min"
+                        )
 
                         // Minimize active background app to Home, then launch Blackhole Lock screen
                         ScreenTimeMonitor.minimizeCurrentAppToHome(appContext)
@@ -263,13 +309,47 @@ class PreferencesRepository(context: Context) {
             .apply()
     }
 
-    fun resetScreenTimeUsageAndLock() {
-        _screenTimeUsedSeconds.value = 0
+    /**
+     * Unlocks Screen Time lock cleanly with a user-selected bypass duration (e.g. +15m, +30m, +60m, or 0 = disable today).
+     * Resets the baseline offset to the current OS daily counter so it NEVER re-triggers in an infinite deadlock.
+     */
+    fun unlockScreenTimeWithPin(extraBypassMinutes: Int = 15) {
+        val snap = ScreenTimeMonitor.queryTotalPhoneScreenTime(appContext)
+        _phoneScreenTimeSnapshot.value = snap
+        val rawNow = if (snap.hasUsagePermission) snap.totalPhoneSecondsToday.toInt() else 0
+
         _screenTimeLockUntilMs.value = 0L
-        prefs.edit()
-            .putInt(KEY_SCREEN_TIME_USED_SEC, 0)
-            .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, 0L)
-            .apply()
+        _screenTimeBaselineSeconds.value = rawNow
+        _screenTimeUsedSeconds.value = 0
+
+        if (extraBypassMinutes <= 0) {
+            _screenTimeEnabled.value = false
+            _screenTimeBypassUntilMs.value = 0L
+            prefs.edit()
+                .putBoolean(KEY_SCREEN_TIME_ENABLED, false)
+                .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, 0L)
+                .putLong(KEY_SCREEN_TIME_BYPASS_UNTIL, 0L)
+                .putInt(KEY_SCREEN_TIME_BASELINE_SEC, rawNow)
+                .putInt(KEY_SCREEN_TIME_USED_SEC, 0)
+                .apply()
+            recordJournalSystemEvent("Screen Time Disabled via PIN", "Turned off after PIN unlock")
+        } else {
+            val bypassUntil = System.currentTimeMillis() + extraBypassMinutes * 60_000L
+            _screenTimeBypassUntilMs.value = bypassUntil
+            prefs.edit()
+                .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, 0L)
+                .putLong(KEY_SCREEN_TIME_BYPASS_UNTIL, bypassUntil)
+                .putInt(KEY_SCREEN_TIME_BASELINE_SEC, rawNow)
+                .putInt(KEY_SCREEN_TIME_USED_SEC, 0)
+                .apply()
+            recordJournalSystemEvent("Screen Time PIN Unlocked", "Added +${extraBypassMinutes}m bypass timer")
+        }
+    }
+
+    fun resetScreenTimeUsageAndLock() {
+        unlockScreenTimeWithPin(extraBypassMinutes = 1)
+        _screenTimeBypassUntilMs.value = 0L
+        prefs.edit().putLong(KEY_SCREEN_TIME_BYPASS_UNTIL, 0L).apply()
     }
 
     private fun loadBundled500kAsync() {
@@ -957,6 +1037,192 @@ class PreferencesRepository(context: Context) {
         return list
     }
 
+    // Todos & Full Calendar Journal CRUD
+    fun addOrUpdateTodo(
+        title: String,
+        dateKey: String,
+        timeLabel: String = "",
+        priority: TodoPriority = TodoPriority.NORMAL,
+        note: String = "",
+        existingId: String? = null
+    ) {
+        if (title.isBlank()) return
+        val list = _todos.value.toMutableList()
+        if (existingId != null) {
+            val idx = list.indexOfFirst { it.id == existingId }
+            if (idx >= 0) {
+                list[idx] = list[idx].copy(
+                    title = title.trim(),
+                    dateKey = dateKey,
+                    timeLabel = timeLabel.trim(),
+                    priority = priority,
+                    note = note.trim()
+                )
+            }
+        } else {
+            list.add(
+                0,
+                TodoItem(
+                    id = UUID.randomUUID().toString(),
+                    title = title.trim(),
+                    dateKey = dateKey,
+                    timeLabel = timeLabel.trim(),
+                    priority = priority,
+                    note = note.trim()
+                )
+            )
+        }
+        saveTodos(list)
+    }
+
+    fun toggleTodoCompleted(id: String) {
+        var completedTitle: String? = null
+        var completedDate: String? = null
+        val next = _todos.value.map { item ->
+            if (item.id == id) {
+                val nowDone = !item.completed
+                if (nowDone) {
+                    completedTitle = item.title
+                    completedDate = item.dateKey
+                }
+                item.copy(completed = nowDone)
+            } else item
+        }
+        saveTodos(next)
+        if (completedTitle != null && completedDate != null) {
+            addJournalEntry(
+                title = "Completed: $completedTitle",
+                details = "Marked done in Todos",
+                dateKey = completedDate!!,
+                type = JournalEntryType.TASK_DONE
+            )
+        }
+    }
+
+    fun deleteTodo(id: String) {
+        saveTodos(_todos.value.filterNot { it.id == id })
+    }
+
+    fun addJournalEntry(
+        title: String,
+        details: String = "",
+        dateKey: String = currentDayKey(),
+        type: JournalEntryType = JournalEntryType.USER_NOTE
+    ) {
+        if (title.isBlank()) return
+        val list = _calendarEvents.value.toMutableList()
+        list.add(
+            0,
+            CalendarJournalEntry(
+                id = UUID.randomUUID().toString(),
+                dateKey = dateKey,
+                timestamp = System.currentTimeMillis(),
+                title = title.trim(),
+                details = details.trim(),
+                type = type
+            )
+        )
+        saveCalendarEvents(list.take(400))
+    }
+
+    fun recordJournalSystemEvent(title: String, details: String = "") {
+        addJournalEntry(title = title, details = details, dateKey = currentDayKey(), type = JournalEntryType.SYSTEM_EVENT)
+    }
+
+    fun deleteJournalEntry(id: String) {
+        saveCalendarEvents(_calendarEvents.value.filterNot { it.id == id })
+    }
+
+    private fun saveTodos(list: List<TodoItem>) {
+        _todos.value = list
+        val arr = JSONArray()
+        for (item in list) {
+            arr.put(
+                JSONObject().apply {
+                    put("id", item.id)
+                    put("title", item.title)
+                    put("dateKey", item.dateKey)
+                    put("timeLabel", item.timeLabel)
+                    put("priority", item.priority.name)
+                    put("completed", item.completed)
+                    put("note", item.note)
+                    put("createdAt", item.createdAt)
+                }
+            )
+        }
+        prefs.edit().putString(KEY_TODOS_JSON, arr.toString()).apply()
+    }
+
+    private fun loadTodos(): List<TodoItem> {
+        val raw = prefs.getString(KEY_TODOS_JSON, null) ?: return emptyList()
+        val list = mutableListOf<TodoItem>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val p = runCatching { TodoPriority.valueOf(obj.optString("priority", "NORMAL")) }
+                    .getOrDefault(TodoPriority.NORMAL)
+                list.add(
+                    TodoItem(
+                        id = obj.optString("id", UUID.randomUUID().toString()),
+                        title = obj.getString("title"),
+                        dateKey = obj.optString("dateKey", currentDayKey()),
+                        timeLabel = obj.optString("timeLabel", ""),
+                        priority = p,
+                        completed = obj.optBoolean("completed", false),
+                        note = obj.optString("note", ""),
+                        createdAt = obj.optLong("createdAt", System.currentTimeMillis())
+                    )
+                )
+            }
+        } catch (_: Exception) {
+        }
+        return list
+    }
+
+    private fun saveCalendarEvents(list: List<CalendarJournalEntry>) {
+        _calendarEvents.value = list
+        val arr = JSONArray()
+        for (e in list) {
+            arr.put(
+                JSONObject().apply {
+                    put("id", e.id)
+                    put("dateKey", e.dateKey)
+                    put("timestamp", e.timestamp)
+                    put("title", e.title)
+                    put("details", e.details)
+                    put("type", e.type.name)
+                }
+            )
+        }
+        prefs.edit().putString(KEY_CALENDAR_EVENTS_JSON, arr.toString()).apply()
+    }
+
+    private fun loadCalendarEvents(): List<CalendarJournalEntry> {
+        val raw = prefs.getString(KEY_CALENDAR_EVENTS_JSON, null) ?: return emptyList()
+        val list = mutableListOf<CalendarJournalEntry>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val t = runCatching { JournalEntryType.valueOf(obj.optString("type", "USER_NOTE")) }
+                    .getOrDefault(JournalEntryType.USER_NOTE)
+                list.add(
+                    CalendarJournalEntry(
+                        id = obj.optString("id", UUID.randomUUID().toString()),
+                        dateKey = obj.optString("dateKey", currentDayKey()),
+                        timestamp = obj.optLong("timestamp", System.currentTimeMillis()),
+                        title = obj.getString("title"),
+                        details = obj.optString("details", ""),
+                        type = t
+                    )
+                )
+            }
+        } catch (_: Exception) {
+        }
+        return list
+    }
+
     private fun currentDayKey(): String {
         return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
     }
@@ -996,6 +1262,10 @@ class PreferencesRepository(context: Context) {
         private const val KEY_SCREEN_TIME_BREAK_MIN = "screen_time_break_min"
         private const val KEY_SCREEN_TIME_USED_SEC = "screen_time_used_sec"
         private const val KEY_SCREEN_TIME_LOCK_UNTIL = "screen_time_lock_until_ms"
+        private const val KEY_SCREEN_TIME_BYPASS_UNTIL = "screen_time_bypass_until_ms"
+        private const val KEY_SCREEN_TIME_BASELINE_SEC = "screen_time_baseline_sec"
+        private const val KEY_TODOS_JSON = "todos_json"
+        private const val KEY_CALENDAR_EVENTS_JSON = "calendar_events_json"
 
         fun isValidTenDigitPin(pin: String): Boolean {
             return pin.length == 10 && pin.all { it in '0'..'9' }

@@ -218,7 +218,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return null
     }
 
-    fun submitVerifyPin(pin: String, mode: YtPinDialogMode): String? {
+    fun submitVerifyPin(pin: String, mode: YtPinDialogMode, extraBypassMinutes: Int = 15): String? {
         if (!com.prismshield.adblocker.data.PreferencesRepository.isValidTenDigitPin(pin)) {
             return "Enter your 10-digit PIN"
         }
@@ -237,6 +237,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD -> {
                 PrismVpnService.stop(getApplication(), pinVerified = true)
+                repository.recordJournalSystemEvent("Shield Deactivated", "Unlocked with 10-digit PIN")
                 showBanner("Shield deactivated")
             }
             YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD -> {
@@ -245,8 +246,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 showBanner("Shield paused")
             }
             YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME -> {
-                repository.resetScreenTimeUsageAndLock()
-                showBanner("Screen Time lock cleared")
+                repository.unlockScreenTimeWithPin(extraBypassMinutes)
+                showBanner(
+                    if (extraBypassMinutes <= 0) "Screen Time disabled for today"
+                    else "Unlocked! +${extraBypassMinutes}m bypass timer active"
+                )
             }
             else -> {}
         }

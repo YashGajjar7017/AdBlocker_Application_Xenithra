@@ -24,6 +24,12 @@ data class PowerProfile(
     val appEstimatedMa: Float = 0f,
     val appEstimatedAmps: Float = 0f,
     val appEstimatedWatts: Float = 0f,
+    val totalDeviceConsumedMah: Double = 0.0,
+    val totalDeviceConsumedWh: Double = 0.0,
+    val totalAppConsumedMah: Double = 0.0,
+    val totalAppConsumedWh: Double = 0.0,
+    val remainingChargeMah: Double = 0.0,
+    val sessionPercentUsed: Int = 0,
     val batteryPercent: Int = 100,
     val batteryTempC: Float = 0f,
     val isCharging: Boolean = false,
@@ -31,8 +37,8 @@ data class PowerProfile(
 )
 
 /**
- * Polls Android BatteryManager hardware current (µA), voltage (mV), temperature,
- * and Process CPU time to compute real-time device & app power/amperage draw.
+ * Polls Android BatteryManager hardware current (µA), voltage (mV), charge counter (µAh),
+ * temperature, and Process CPU time to compute instantaneous & cumulative total battery consumption.
  */
 class PowerTelemetryHelper(context: Context) {
 
@@ -45,6 +51,12 @@ class PowerTelemetryHelper(context: Context) {
 
     private var prevCpuMs = Process.getElapsedCpuTime()
     private var prevWallMs = System.currentTimeMillis()
+    private var startBatteryPct: Int? = null
+
+    private var cumDeviceMah = 0.0
+    private var cumDeviceWh = 0.0
+    private var cumAppMah = 0.0
+    private var cumAppWh = 0.0
 
     init {
         sampleOnce()
@@ -54,6 +66,15 @@ class PowerTelemetryHelper(context: Context) {
                 sampleOnce()
             }
         }
+    }
+
+    fun resetSessionTotals() {
+        cumDeviceMah = 0.0
+        cumDeviceWh = 0.0
+        cumAppMah = 0.0
+        cumAppWh = 0.0
+        startBatteryPct = _profile.value.batteryPercent
+        sampleOnce()
     }
 
     fun sampleOnce() {
@@ -66,6 +87,9 @@ class PowerTelemetryHelper(context: Context) {
             val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
             val pct = if (level >= 0 && scale > 0) (level * 100) / scale else 100
 
+            if (startBatteryPct == null) startBatteryPct = pct
+            val pctDrop = ((startBatteryPct ?: pct) - pct).coerceAtLeast(0)
+
             val voltageMv = intent?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 3850)?.takeIf { it > 0 } ?: 3850
             val voltageV = voltageMv / 1000f
 
@@ -76,11 +100,9 @@ class PowerTelemetryHelper(context: Context) {
             val isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
                 status == BatteryManager.BATTERY_STATUS_FULL
 
-            // BATTERY_PROPERTY_CURRENT_NOW returns microamperes (µA) on Android; some OEMs invert sign.
             val rawMicroAmps = batteryManager?.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
                 ?.takeIf { it != Long.MIN_VALUE && it != 0L }
                 ?: -320_000L
-            // Normalize huge/mA-reported OEM values cleanly into mA
             val normalizedMa = when {
                 abs(rawMicroAmps) > 20_000L -> rawMicroAmps / 1000f
                 else -> rawMicroAmps.toFloat()
@@ -89,19 +111,32 @@ class PowerTelemetryHelper(context: Context) {
             val amps = absMa / 1000f
             val watts = voltageV * amps
 
-            // Compute PrismShield's own app CPU share & estimated current/wattage draw
+            val chargeCounterUah = batteryManager?.getLongProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
+                ?.takeIf { it > 0L && it != Long.MIN_VALUE }
+            val remainingMah = chargeCounterUah?.let { it / 1000.0 } ?: 0.0
+
             val nowWall = System.currentTimeMillis()
             val nowCpu = Process.getElapsedCpuTime()
-            val dWall = (nowWall - prevWallMs).coerceAtLeast(1L)
-            val dCpu = (nowCpu - prevCpuMs).coerceAtLeast(0L)
+            val dWallMs = (nowWall - prevWallMs).coerceAtLeast(1L)
+            val dCpuMs = (nowCpu - prevCpuMs).coerceAtLeast(0L)
             prevWallMs = nowWall
             prevCpuMs = nowCpu
 
-            // CPU utilization fraction (0..1+) scaled with lightweight local DNS/UI baseline (~6–45 mA)
-            val cpuFraction = (dCpu.toFloat() / dWall.toFloat()).coerceIn(0f, 1f)
+            val cpuFraction = (dCpuMs.toFloat() / dWallMs.toFloat()).coerceIn(0f, 1f)
             val appMa = (8f + cpuFraction * 180f).coerceIn(8f, absMa)
             val appAmps = appMa / 1000f
             val appWatts = voltageV * appAmps
+
+            // Integrate cumulative consumption over elapsed hours (only accumulate device draw when discharging or always track app draw)
+            val dHours = dWallMs.toDouble() / 3_600_000.0
+            if (dHours > 0.0 && dHours < 0.05) {
+                if (!isCharging) {
+                    cumDeviceMah += absMa * dHours
+                    cumDeviceWh += watts * dHours
+                }
+                cumAppMah += appMa * dHours
+                cumAppWh += appWatts * dHours
+            }
 
             _profile.value = PowerProfile(
                 deviceCurrentMa = absMa,
@@ -111,6 +146,12 @@ class PowerTelemetryHelper(context: Context) {
                 appEstimatedMa = appMa,
                 appEstimatedAmps = appAmps,
                 appEstimatedWatts = appWatts,
+                totalDeviceConsumedMah = cumDeviceMah,
+                totalDeviceConsumedWh = cumDeviceWh,
+                totalAppConsumedMah = cumAppMah,
+                totalAppConsumedWh = cumAppWh,
+                remainingChargeMah = remainingMah,
+                sessionPercentUsed = pctDrop,
                 batteryPercent = pct,
                 batteryTempC = tempC,
                 isCharging = isCharging,
