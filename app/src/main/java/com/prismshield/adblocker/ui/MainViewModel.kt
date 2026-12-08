@@ -11,6 +11,8 @@ import com.prismshield.adblocker.data.AppBypassItem
 import com.prismshield.adblocker.data.BlockEngine
 import com.prismshield.adblocker.data.DnsProvider
 import com.prismshield.adblocker.data.ListDownloader
+import com.prismshield.adblocker.data.MalwareScanner
+import com.prismshield.adblocker.data.PhoneScanSummary
 import com.prismshield.adblocker.data.RemoteFilterSource
 import com.prismshield.adblocker.data.RuleAction
 import com.prismshield.adblocker.data.RuleCategory
@@ -45,8 +47,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         SETUP_SHIELD_PIN,
         VERIFY_TO_DEACTIVATE_SHIELD,
         VERIFY_TO_PAUSE_SHIELD,
+        VERIFY_TO_UNLOCK_SCREEN_TIME,
         CHANGE_PIN
     }
+
+    data class FirewallAppDisplay(
+        val packageName: String,
+        val appName: String,
+        val uid: Int
+    )
+
+    private val _firewallApps = MutableStateFlow<List<FirewallAppDisplay>>(emptyList())
+    val firewallApps: StateFlow<List<FirewallAppDisplay>> = _firewallApps.asStateFlow()
+
+    private val _scanSummary = MutableStateFlow<PhoneScanSummary?>(null)
+    val scanSummary: StateFlow<PhoneScanSummary?> = _scanSummary.asStateFlow()
+
+    private val _isScanning = MutableStateFlow(false)
+    val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
+
+    private val _scanProgressText = MutableStateFlow("")
+    val scanProgressText: StateFlow<String> = _scanProgressText.asStateFlow()
+
+    private val _showBlackholeTest = MutableStateFlow(false)
+    val showBlackholeTest: StateFlow<Boolean> = _showBlackholeTest.asStateFlow()
 
     private val _ytPinDialogMode = MutableStateFlow<YtPinDialogMode?>(null)
     val ytPinDialogMode: StateFlow<YtPinDialogMode?> = _ytPinDialogMode.asStateFlow()
@@ -182,10 +206,51 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 PrismVpnService.setPaused(getApplication(), pinVerified = true)
                 showBanner("Shield paused")
             }
+            YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME -> {
+                repository.resetScreenTimeUsageAndLock()
+                showBanner("Screen Time lock cleared")
+            }
             else -> {}
         }
         _ytPinDialogMode.value = null
         return null
+    }
+
+    fun triggerBlackholeTest() {
+        _showBlackholeTest.value = true
+    }
+
+    fun dismissBlackholeTest() {
+        _showBlackholeTest.value = false
+    }
+
+    fun requestUnlockScreenTimeWithPin() {
+        if (repository.hasYtPin.value) {
+            _ytPinDialogMode.value = YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME
+        } else {
+            repository.resetScreenTimeUsageAndLock()
+        }
+    }
+
+    fun startMalwareScan() {
+        if (_isScanning.value) return
+        viewModelScope.launch {
+            _isScanning.value = true
+            _scanProgressText.value = "Inspecting installed apps & permissions..."
+            val summary = MalwareScanner.scanInstalledApps(getApplication()) { scanned, total, current ->
+                _scanProgressText.value = "Scanning $scanned / $total: $current"
+            }
+            _scanSummary.value = summary
+            _isScanning.value = false
+            _scanProgressText.value = ""
+            showBanner(
+                if (summary.criticalCount + summary.suspiciousCount > 0) {
+                    "Scan complete: ${summary.criticalCount} threats, ${summary.suspiciousCount} suspicious apps"
+                } else {
+                    "Scan complete: ${summary.totalScanned} apps verified clean"
+                }
+            )
+        }
     }
 
     fun submitChangeYtPin(currentPin: String, newPin: String): String? {
@@ -232,12 +297,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val bypassed = repository.bypassedApps.value
                 val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                 val resolved = pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
-                resolved
+                val fwList = mutableListOf<FirewallAppDisplay>()
+                val appList = resolved
                     .mapNotNull { info ->
                         val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
                         if (pkg == selfPkg) return@mapNotNull null
                         val label = info.loadLabel(pm)?.toString() ?: pkg
+                        val uid = info.activityInfo.applicationInfo?.uid ?: -1
                         val isSys = (info.activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                        fwList.add(FirewallAppDisplay(pkg, label, uid))
                         Triple(pkg, label, isSys)
                     }
                     .distinctBy { it.first }
@@ -249,6 +317,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             isBypassed = bypassed.contains(pkg)
                         )
                     }
+                _firewallApps.value = fwList.distinctBy { it.packageName }.sortedBy { it.appName.lowercase() }
+                appList
             }
             _installedApps.value = apps
         }

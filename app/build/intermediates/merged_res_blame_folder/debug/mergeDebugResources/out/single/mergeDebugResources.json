@@ -4,14 +4,6 @@
         "source": "com.prismshield.adblocker.app-main-61:/mipmap-xxhdpi/ic_launcher_round.png"
     },
     {
-        "merged": "com.prismshield.adblocker.app-debug-59:/mipmap-xhdpi_ic_launcher_round.png.flat",
-        "source": "com.prismshield.adblocker.app-main-61:/mipmap-xhdpi/ic_launcher_round.png"
-    },
-    {
-        "merged": "com.prismshield.adblocker.app-debug-59:/mipmap-xxxhdpi_ic_launcher.png.flat",
-        "source": "com.prismshield.adblocker.app-main-61:/mipmap-xxxhdpi/ic_launcher.png"
-    },
-    {
         "merged": "com.prismshield.adblocker.app-debug-59:/mipmap-xxxhdpi_ic_launcher_round.png.flat",
         "source": "com.prismshield.adblocker.app-main-61:/mipmap-xxxhdpi/ic_launcher_round.png"
     },
@@ -22,6 +14,58 @@
     {
         "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/drawable_ic_launcher_foreground.xml.flat",
         "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/mipmap-mdpi_ic_launcher_round.png.flat",
+        "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/mipmap-mdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/mipmap-xxhdpi_ic_launcher_round.png.flat",
+        "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/mipmap-xxhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/drawable_ic_prism_shield.xml.flat",
+        "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/drawable/ic_prism_shield.xml"
+    },
+    {
+        "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/mipmap-xhdpi_ic_launcher.png.flat",
+        "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/mipmap-xhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/mipmap-xhdpi_ic_launcher_round.png.flat",
+        "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/mipmap-xhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.prismshield.adblocker.app-debug-59:/mipmap-hdpi_ic_launcher_round.png.flat",
+        "source": "com.prismshield.adblocker.app-main-61:/mipmap-hdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.prismshield.adblocker.app-debug-59:/drawable-xxxhdpi_ic_prism_fg.png.flat",
+        "source": "com.prismshield.adblocker.app-main-61:/drawable-xxxhdpi/ic_prism_fg.png"
+    },
+    {
+        "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/mipmap-xxxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/mipmap-xxxhdpi_ic_launcher_round.png.flat",
+        "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/mipmap-xxxhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.prismshield.adblocker.app-debug-59:/mipmap-hdpi_ic_launcher.png.flat",
+        "source": "com.prismshield.adblocker.app-main-61:/mipmap-hdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.prismshield.adblocker.app-debug-59:/mipmap-xhdpi_ic_launcher_round.png.flat",
+        "source": "com.prismshield.adblocker.app-main-61:/mipmap-xhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.prismshield.adblocker.app-debug-59:/mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "com.prismshield.adblocker.app-main-61:/mipmap-xxxhdpi/ic_launcher.png"
     },
     {
         "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/drawable_ic_launcher_background.xml.flat",
@@ -36,43 +80,39 @@
         "source": "com.prismshield.adblocker.app-main-61:/drawable-xxxhdpi/ic_prism_bg.png"
     },
     {
-        "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/drawable_ic_prism_shield.xml.flat",
-        "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/drawable/ic_prism_shield.xml"
+        "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/mipmap-hdpi_ic_launcher_round.png.flat",
+        "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/mipmap-hdpi/ic_launcher_round.png"
     },
     {
         "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
         "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/mipmap-anydpi-v26/ic_launcher_round.xml"
     },
     {
+        "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/mipmap-mdpi_ic_launcher.png.flat",
+        "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/mipmap-mdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/drawable-xxxhdpi_ic_prism_fg.png.flat",
+        "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/drawable-xxxhdpi/ic_prism_fg.png"
+    },
+    {
+        "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/drawable-xxxhdpi_ic_prism_bg.png.flat",
+        "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/drawable-xxxhdpi/ic_prism_bg.png"
+    },
+    {
+        "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/mipmap-xxhdpi_ic_launcher.png.flat",
+        "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/mipmap-xxhdpi/ic_launcher.png"
+    },
+    {
         "merged": "com.prismshield.adblocker.app-debug-59:/mipmap-xxhdpi_ic_launcher.png.flat",
         "source": "com.prismshield.adblocker.app-main-61:/mipmap-xxhdpi/ic_launcher.png"
     },
     {
-        "merged": "com.prismshield.adblocker.app-debug-59:/mipmap-hdpi_ic_launcher_round.png.flat",
-        "source": "com.prismshield.adblocker.app-main-61:/mipmap-hdpi/ic_launcher_round.png"
-    },
-    {
-        "merged": "com.prismshield.adblocker.app-debug-59:/drawable-xxxhdpi_ic_prism_fg.png.flat",
-        "source": "com.prismshield.adblocker.app-main-61:/drawable-xxxhdpi/ic_prism_fg.png"
-    },
-    {
-        "merged": "com.prismshield.adblocker.app-debug-59:/mipmap-anydpi-v26_ic_launcher.xml.flat",
-        "source": "com.prismshield.adblocker.app-main-61:/mipmap-anydpi-v26/ic_launcher.xml"
+        "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/mipmap-hdpi_ic_launcher.png.flat",
+        "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/mipmap-hdpi/ic_launcher.png"
     },
     {
         "merged": "com.prismshield.adblocker.app-debug-59:/mipmap-xhdpi_ic_launcher.png.flat",
         "source": "com.prismshield.adblocker.app-main-61:/mipmap-xhdpi/ic_launcher.png"
-    },
-    {
-        "merged": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-debug-59:/mipmap-anydpi-v26_ic_launcher.xml.flat",
-        "source": "/home/yash-gajjar/.gradle/daemon/8.5/com.prismshield.adblocker.app-main-61:/mipmap-anydpi-v26/ic_launcher.xml"
-    },
-    {
-        "merged": "com.prismshield.adblocker.app-debug-59:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
-        "source": "com.prismshield.adblocker.app-main-61:/mipmap-anydpi-v26/ic_launcher_round.xml"
-    },
-    {
-        "merged": "com.prismshield.adblocker.app-debug-59:/mipmap-hdpi_ic_launcher.png.flat",
-        "source": "com.prismshield.adblocker.app-main-61:/mipmap-hdpi/ic_launcher.png"
     }
 ]

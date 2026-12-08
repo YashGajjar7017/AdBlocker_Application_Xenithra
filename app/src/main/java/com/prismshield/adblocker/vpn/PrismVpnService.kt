@@ -7,11 +7,15 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.service.quicksettings.TileService
+import android.system.OsConstants
 import android.content.ComponentName
+import java.net.InetAddress
+import java.net.InetSocketAddress
 import androidx.core.app.NotificationCompat
 import com.prismshield.adblocker.PrismShieldApp
 import com.prismshield.adblocker.R
@@ -174,6 +178,36 @@ class PrismVpnService : VpnService() {
         val domain = query.queryDomain
 
         if (!paused) {
+            // 0. Per-app Firewall UID check (Android 10+ / API 29+)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val cm = getSystemService(ConnectivityManager::class.java)
+                val transport = repo.firewallEngine.updateNetworkTransport(this)
+                val uid = runCatching {
+                    val local = InetSocketAddress(InetAddress.getByAddress(query.srcAddress), query.srcPort)
+                    val remote = InetSocketAddress(InetAddress.getByAddress(query.dstAddress), query.dstPort)
+                    cm?.getConnectionOwnerUid(OsConstants.IPPROTO_UDP, local, remote) ?: -1
+                }.getOrDefault(-1)
+
+                val blockedAppRule = repo.firewallEngine.checkAppBlockedByUid(uid, transport)
+                if (blockedAppRule != null) {
+                    val blockedPayload = DnsPacket.buildBlockedDnsResponse(query)
+                    val responsePacket = DnsPacket.wrapResponsePacket(query, blockedPayload)
+                    writePacket(output, responsePacket)
+
+                    val elapsedMs = ((System.nanoTime() - startNs) / 1_000_000L).toInt().coerceAtLeast(1)
+                    repo.recordTrafficEvent(
+                        domain = domain,
+                        decision = TrafficDecision.BLOCKED,
+                        reason = "Firewall: ${blockedAppRule.appName} (${transport.label})",
+                        latencyMs = elapsedMs,
+                        source = TrafficSource.VPN_DNS,
+                        queryType = query.qTypeName
+                    )
+                    updateNotification(force = false)
+                    return
+                }
+            }
+
             val evaluation = repo.blockEngine.evaluateDomain(domain)
             if (evaluation.isBlocked) {
                 val blockedPayload = DnsPacket.buildBlockedDnsResponse(query)

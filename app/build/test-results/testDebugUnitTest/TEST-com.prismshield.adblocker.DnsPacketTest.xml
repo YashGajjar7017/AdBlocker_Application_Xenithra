@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.prismshield.adblocker.DnsPacketTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-07T17:38:33" hostname="yash-gajjar-Lenovo-E41-55" time="0.027">
+<testsuite name="com.prismshield.adblocker.DnsPacketTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-07T18:11:55" hostname="yash-gajjar-Lenovo-E41-55" time="0.011">
   <properties/>
-  <testcase name="parses ipv4 udp dns query and builds valid 0_0_0_0 blocked response" classname="com.prismshield.adblocker.DnsPacketTest" time="0.013"/>
-  <testcase name="dns cache rewrites transaction id on hit" classname="com.prismshield.adblocker.DnsPacketTest" time="0.013"/>
+  <testcase name="parses ipv4 udp dns query and builds valid 0_0_0_0 blocked response" classname="com.prismshield.adblocker.DnsPacketTest" time="0.003"/>
+  <testcase name="dns cache rewrites transaction id on hit" classname="com.prismshield.adblocker.DnsPacketTest" time="0.008"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

@@ -45,6 +45,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -65,7 +66,12 @@ import com.prismshield.adblocker.ui.components.PrismBadge
 import com.prismshield.adblocker.ui.theme.PrismColors
 
 @Composable
-fun ServicesMonitorScreen(viewModel: MainViewModel) {
+fun ServicesMonitorScreen(
+    viewModel: MainViewModel,
+    initialSubtab: Int = 0,
+    openBulkEditorInitially: Boolean = false,
+    onBulkEditorHandled: () -> Unit = {}
+) {
     val repo = viewModel.repository
     val monitor = repo.serviceMonitor
     val serviceRules by monitor.serviceRules.collectAsState()
@@ -74,10 +80,10 @@ fun ServicesMonitorScreen(viewModel: MainViewModel) {
 
     var showAddDialog by remember { mutableStateOf(false) }
     var editingRule by remember { mutableStateOf<ServiceWatchRule?>(null) }
-    var showLogsSubtab by remember { mutableStateOf(false) }
+    var activeSubtab by remember(initialSubtab) { mutableIntStateOf(initialSubtab) } // 0 = Domains, 1 = Services, 2 = Logs
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Apple-style segmented pill: Microservices | Live Logs
+        // Apple-style segmented pill: Domains | Services | Live Logs
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -87,20 +93,20 @@ fun ServicesMonitorScreen(viewModel: MainViewModel) {
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            listOf(false to "Service Watchers", true to "Live Traffic Logs").forEach { (isLogs, label) ->
-                val active = showLogsSubtab == isLogs
+            listOf(0 to "Domains", 1 to "Services", 2 to "Live Logs").forEach { (idx, label) ->
+                val active = activeSubtab == idx
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
                         .background(if (active) PrismColors.AccentBlue.copy(alpha = 0.24f) else Color.Transparent)
-                        .clickable { showLogsSubtab = isLogs }
+                        .clickable { activeSubtab = idx }
                         .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = label,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                         color = if (active) PrismColors.AccentBlue else PrismColors.TextSecondary
                     )
@@ -108,7 +114,13 @@ fun ServicesMonitorScreen(viewModel: MainViewModel) {
             }
         }
 
-        if (showLogsSubtab) {
+        if (activeSubtab == 0) {
+            DomainsScreen(
+                viewModel = viewModel,
+                openBulkEditorInitially = openBulkEditorInitially,
+                onBulkEditorHandled = onBulkEditorHandled
+            )
+        } else if (activeSubtab == 2) {
             LogsScreen(viewModel = viewModel)
         } else {
             LazyColumn(

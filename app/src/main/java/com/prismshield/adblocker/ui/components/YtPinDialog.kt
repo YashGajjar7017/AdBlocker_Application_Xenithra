@@ -54,7 +54,8 @@ fun YtFocusPinDialog(
     val isSetup = mode == YtPinDialogMode.SETUP_TO_ENABLE_YT || mode == YtPinDialogMode.SETUP_SHIELD_PIN
     val isVerify = mode == YtPinDialogMode.VERIFY_TO_DISABLE_YT ||
         mode == YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD ||
-        mode == YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD
+        mode == YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD ||
+        mode == YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME
 
     val title = when (mode) {
         YtPinDialogMode.SETUP_TO_ENABLE_YT -> "Set 10-Digit Security PIN"
@@ -62,6 +63,7 @@ fun YtFocusPinDialog(
         YtPinDialogMode.VERIFY_TO_DISABLE_YT -> "Unlock YouTube Videos"
         YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD -> "Deactivate Shield"
         YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD -> "Pause Shield"
+        YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME -> "Unlock Screen Time"
         YtPinDialogMode.CHANGE_PIN -> "Change 10-Digit PIN"
     }
 
@@ -76,6 +78,8 @@ fun YtFocusPinDialog(
             "Shield Lock is active. Enter your 10-digit Security PIN to deactivate background protection."
         YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD ->
             "Shield Lock is active. Enter your 10-digit Security PIN to pause background protection."
+        YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME ->
+            "Enter your 10-digit Security PIN to end the Screen Time Blackhole break early."
         YtPinDialogMode.CHANGE_PIN ->
             "Enter your current 10-digit PIN and confirm a new 10-digit PIN."
     }
@@ -181,6 +185,7 @@ fun YtFocusPinDialog(
                         YtPinDialogMode.VERIFY_TO_DISABLE_YT -> "Unlock"
                         YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD -> "Deactivate"
                         YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD -> "Pause"
+                        YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME -> "Unlock"
                         YtPinDialogMode.CHANGE_PIN -> "Update PIN"
                     },
                     fontWeight = FontWeight.SemiBold

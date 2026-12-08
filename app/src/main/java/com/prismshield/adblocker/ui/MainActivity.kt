@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EditNote
-import androidx.compose.material.icons.rounded.Hub
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Shield
@@ -34,6 +34,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,13 +43,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.prismshield.adblocker.ui.components.BlackholeLockOverlay
 import com.prismshield.adblocker.ui.components.FloatingPrismNavBar
 import com.prismshield.adblocker.ui.components.NavTabItem
 import com.prismshield.adblocker.ui.components.PrismAuroraBackground
 import com.prismshield.adblocker.ui.components.YtFocusPinDialog
 import com.prismshield.adblocker.ui.screens.BrowserScreen
 import com.prismshield.adblocker.ui.screens.DashboardScreen
-import com.prismshield.adblocker.ui.screens.DomainsScreen
+import com.prismshield.adblocker.ui.screens.SecurityCenterScreen
 import com.prismshield.adblocker.ui.screens.ServicesMonitorScreen
 import com.prismshield.adblocker.ui.screens.ToolboxScreen
 import com.prismshield.adblocker.ui.theme.PrismShieldTheme
@@ -84,12 +86,18 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             PrismShieldTheme {
-                val isVpnRunning by viewModel.repository.isVpnRunning.collectAsState()
+                val repo = viewModel.repository
+                val isVpnRunning by repo.isVpnRunning.collectAsState()
                 val bannerMessage by viewModel.statusBanner.collectAsState()
                 val ytPinDialogMode by viewModel.ytPinDialogMode.collectAsState()
+                val showBlackholeTest by viewModel.showBlackholeTest.collectAsState()
+                val screenTimeLockUntilMs by repo.screenTimeLockUntilMs.collectAsState()
+                val screenTimeBreakMin by repo.screenTimeBreakMinutes.collectAsState()
+                val hasPin by repo.hasYtPin.collectAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 var currentTab by remember { mutableStateOf("shield") }
+                var listsSubtab by remember { mutableIntStateOf(0) }
                 var openBulkOnDomains by remember { mutableStateOf(false) }
 
                 val notifPermissionLauncher = rememberLauncherForActivityResult(
@@ -108,7 +116,6 @@ class MainActivity : ComponentActivity() {
 
                 fun toggleVpnProtection() {
                     if (isVpnRunning) {
-                        // Requires 10-digit PIN if PIN lock is configured & enabled
                         viewModel.requestDeactivateShield()
                     } else {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -137,11 +144,13 @@ class MainActivity : ComponentActivity() {
                     listOf(
                         NavTabItem("shield", "Shield", Icons.Rounded.Shield),
                         NavTabItem("browser", "Browser", Icons.Rounded.Public),
-                        NavTabItem("domains", "Lists", Icons.Rounded.EditNote),
-                        NavTabItem("services", "Monitor", Icons.Rounded.Hub),
+                        NavTabItem("firewall", "Firewall", Icons.Rounded.LocalFireDepartment),
+                        NavTabItem("lists", "Lists", Icons.Rounded.EditNote),
                         NavTabItem("profile", "Profile", Icons.Rounded.Person)
                     )
                 }
+
+                val isScreenTimeLocked = screenTimeLockUntilMs > System.currentTimeMillis()
 
                 PrismAuroraBackground(isShieldActive = isVpnRunning) {
                     Scaffold(
@@ -175,18 +184,23 @@ class MainActivity : ComponentActivity() {
                                         onToggleVpn = { toggleVpnProtection() },
                                         onOpenBrowser = { currentTab = "browser" },
                                         onOpenBulkDomains = {
+                                            listsSubtab = 0
                                             openBulkOnDomains = true
-                                            currentTab = "domains"
+                                            currentTab = "lists"
                                         },
-                                        onOpenServices = { currentTab = "services" }
+                                        onOpenServices = {
+                                            listsSubtab = 1
+                                            currentTab = "lists"
+                                        }
                                     )
                                     "browser" -> BrowserScreen(viewModel = viewModel)
-                                    "domains" -> DomainsScreen(
+                                    "firewall" -> SecurityCenterScreen(viewModel = viewModel)
+                                    "lists" -> ServicesMonitorScreen(
                                         viewModel = viewModel,
+                                        initialSubtab = listsSubtab,
                                         openBulkEditorInitially = openBulkOnDomains,
                                         onBulkEditorHandled = { openBulkOnDomains = false }
                                     )
-                                    "services" -> ServicesMonitorScreen(viewModel = viewModel)
                                     "profile" -> ToolboxScreen(viewModel = viewModel)
                                 }
                             }
@@ -198,6 +212,18 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.align(Alignment.BottomCenter)
                             )
                         }
+                    }
+
+                    // Screen Time Blackhole Gravity Animation & Lock Overlay
+                    if (showBlackholeTest || isScreenTimeLocked) {
+                        BlackholeLockOverlay(
+                            breakMinutes = screenTimeBreakMin,
+                            lockUntilMs = screenTimeLockUntilMs,
+                            isTestMode = showBlackholeTest,
+                            hasPin = hasPin,
+                            onDismissTest = { viewModel.dismissBlackholeTest() },
+                            onUnlockWithPin = { viewModel.requestUnlockScreenTimeWithPin() }
+                        )
                     }
 
                     ytPinDialogMode?.let { mode ->

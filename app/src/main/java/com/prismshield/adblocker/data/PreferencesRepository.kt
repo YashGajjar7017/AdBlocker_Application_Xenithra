@@ -2,12 +2,15 @@ package com.prismshield.adblocker.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.PowerManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -33,6 +36,10 @@ class PreferencesRepository(context: Context) {
     val powerTelemetry = PowerTelemetryHelper(appContext)
     val serviceMonitor = ServiceMonitorEngine(
         onPersistRules = { saveServiceWatchRules(it) },
+        onSyncBlockEngine = { syncBlockEngine() }
+    )
+    val firewallEngine = FirewallEngine(
+        onPersist = { saveFirewallState() },
         onSyncBlockEngine = { syncBlockEngine() }
     )
 
@@ -129,14 +136,105 @@ class PreferencesRepository(context: Context) {
     private val _logs = MutableStateFlow<List<TrafficLogEntry>>(emptyList())
     val logs: StateFlow<List<TrafficLogEntry>> = _logs.asStateFlow()
 
+    // Screen Time Blackhole Lock State
+    private val _screenTimeEnabled =
+        MutableStateFlow(prefs.getBoolean(KEY_SCREEN_TIME_ENABLED, false))
+    val screenTimeEnabled: StateFlow<Boolean> = _screenTimeEnabled.asStateFlow()
+
+    private val _screenTimeLimitMinutes =
+        MutableStateFlow(prefs.getInt(KEY_SCREEN_TIME_LIMIT_MIN, 45))
+    val screenTimeLimitMinutes: StateFlow<Int> = _screenTimeLimitMinutes.asStateFlow()
+
+    private val _screenTimeBreakMinutes =
+        MutableStateFlow(prefs.getInt(KEY_SCREEN_TIME_BREAK_MIN, 15))
+    val screenTimeBreakMinutes: StateFlow<Int> = _screenTimeBreakMinutes.asStateFlow()
+
+    private val _screenTimeUsedSeconds =
+        MutableStateFlow(prefs.getInt(KEY_SCREEN_TIME_USED_SEC, 0))
+    val screenTimeUsedSeconds: StateFlow<Int> = _screenTimeUsedSeconds.asStateFlow()
+
+    private val _screenTimeLockUntilMs =
+        MutableStateFlow(prefs.getLong(KEY_SCREEN_TIME_LOCK_UNTIL, 0L))
+    val screenTimeLockUntilMs: StateFlow<Long> = _screenTimeLockUntilMs.asStateFlow()
+
     init {
         blockEngine.attachServiceMonitor(serviceMonitor)
+        blockEngine.attachFirewallEngine(firewallEngine)
         serviceMonitor.loadInitial(
             rules = loadServiceWatchRules(),
             blockAllServices = prefs.getBoolean(KEY_BLOCK_ALL_SERVICES, false)
         )
+        firewallEngine.loadInitial(
+            config = loadFirewallConfig(),
+            rules = loadFirewallAppRules()
+        )
+        firewallEngine.updateNetworkTransport(appContext)
         syncBlockEngine()
         loadBundled500kAsync()
+        startScreenTimeTicker()
+    }
+
+    private fun startScreenTimeTicker() {
+        ioScope.launch {
+            val pm = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            while (isActive) {
+                delay(1000L)
+                val now = System.currentTimeMillis()
+                val lockUntil = _screenTimeLockUntilMs.value
+                if (lockUntil > 0L) {
+                    if (now >= lockUntil) {
+                        // Break period completed — reset used timer and unlock
+                        _screenTimeLockUntilMs.value = 0L
+                        _screenTimeUsedSeconds.value = 0
+                        prefs.edit()
+                            .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, 0L)
+                            .putInt(KEY_SCREEN_TIME_USED_SEC, 0)
+                            .apply()
+                    }
+                    continue
+                }
+                if (_screenTimeEnabled.value && (pm?.isInteractive != false)) {
+                    val nextSec = _screenTimeUsedSeconds.value + 1
+                    _screenTimeUsedSeconds.value = nextSec
+                    if (nextSec % 5 == 0) {
+                        prefs.edit().putInt(KEY_SCREEN_TIME_USED_SEC, nextSec).apply()
+                    }
+                    val limitSec = _screenTimeLimitMinutes.value.coerceAtLeast(1) * 60
+                    if (nextSec >= limitSec) {
+                        val breakMs = _screenTimeBreakMinutes.value.coerceAtLeast(1) * 60_000L
+                        val targetUntil = now + breakMs
+                        _screenTimeLockUntilMs.value = targetUntil
+                        prefs.edit()
+                            .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, targetUntil)
+                            .putInt(KEY_SCREEN_TIME_USED_SEC, nextSec)
+                            .apply()
+                    }
+                }
+            }
+        }
+    }
+
+    fun setScreenTimeConfig(enabled: Boolean? = null, limitMinutes: Int? = null, breakMinutes: Int? = null) {
+        val e = enabled ?: _screenTimeEnabled.value
+        val l = (limitMinutes ?: _screenTimeLimitMinutes.value).coerceIn(1, 720)
+        val b = (breakMinutes ?: _screenTimeBreakMinutes.value).coerceIn(1, 240)
+        _screenTimeEnabled.value = e
+        _screenTimeLimitMinutes.value = l
+        _screenTimeBreakMinutes.value = b
+        prefs.edit()
+            .putBoolean(KEY_SCREEN_TIME_ENABLED, e)
+            .putInt(KEY_SCREEN_TIME_LIMIT_MIN, l)
+            .putInt(KEY_SCREEN_TIME_BREAK_MIN, b)
+            .apply()
+    }
+
+    fun resetScreenTimeUsageAndLock() {
+        _screenTimeUsedSeconds.value = 0
+        _screenTimeLockUntilMs.value = 0L
+        prefs.edit()
+            .putInt(KEY_SCREEN_TIME_USED_SEC, 0)
+            .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, 0L)
+            .apply()
     }
 
     private fun loadBundled500kAsync() {
@@ -752,6 +850,71 @@ class PreferencesRepository(context: Context) {
         return list
     }
 
+    private fun saveFirewallState() {
+        val cfg = firewallEngine.config.value
+        val cfgJson = JSONObject().apply {
+            put("lockdown", cfg.lockdownMode)
+            put("riskyTlds", cfg.blockRiskyTlds)
+            put("ddns", cfg.blockDynamicDnsC2)
+        }
+        val arr = JSONArray()
+        for (rule in firewallEngine.appRules.value) {
+            arr.put(
+                JSONObject().apply {
+                    put("pkg", rule.packageName)
+                    put("name", rule.appName)
+                    put("uid", rule.uid)
+                    put("wifi", rule.blockWifi)
+                    put("cell", rule.blockCellular)
+                    put("all", rule.blockAll)
+                    put("count", rule.blockedCount)
+                }
+            )
+        }
+        prefs.edit()
+            .putString(KEY_FIREWALL_CONFIG, cfgJson.toString())
+            .putString(KEY_FIREWALL_APP_RULES, arr.toString())
+            .apply()
+    }
+
+    private fun loadFirewallConfig(): FirewallConfig {
+        val raw = prefs.getString(KEY_FIREWALL_CONFIG, null) ?: return FirewallConfig()
+        return try {
+            val obj = JSONObject(raw)
+            FirewallConfig(
+                lockdownMode = obj.optBoolean("lockdown", false),
+                blockRiskyTlds = obj.optBoolean("riskyTlds", true),
+                blockDynamicDnsC2 = obj.optBoolean("ddns", false)
+            )
+        } catch (_: Exception) {
+            FirewallConfig()
+        }
+    }
+
+    private fun loadFirewallAppRules(): List<AppFirewallRule> {
+        val raw = prefs.getString(KEY_FIREWALL_APP_RULES, null) ?: return emptyList()
+        val list = mutableListOf<AppFirewallRule>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                list.add(
+                    AppFirewallRule(
+                        packageName = obj.getString("pkg"),
+                        appName = obj.optString("name", obj.getString("pkg")),
+                        uid = obj.optInt("uid", -1),
+                        blockWifi = obj.optBoolean("wifi", false),
+                        blockCellular = obj.optBoolean("cell", false),
+                        blockAll = obj.optBoolean("all", false),
+                        blockedCount = obj.optLong("count", 0L)
+                    )
+                )
+            }
+        } catch (_: Exception) {
+        }
+        return list
+    }
+
     private fun currentDayKey(): String {
         return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
     }
@@ -782,6 +945,13 @@ class PreferencesRepository(context: Context) {
         private const val KEY_SERVICE_WATCH_RULES = "service_watch_rules_json"
         private const val KEY_BLOCK_ALL_SERVICES = "block_all_services"
         private const val KEY_SHIELD_PIN_LOCK = "shield_pin_lock_enabled"
+        private const val KEY_FIREWALL_CONFIG = "firewall_config_json"
+        private const val KEY_FIREWALL_APP_RULES = "firewall_app_rules_json"
+        private const val KEY_SCREEN_TIME_ENABLED = "screen_time_enabled"
+        private const val KEY_SCREEN_TIME_LIMIT_MIN = "screen_time_limit_min"
+        private const val KEY_SCREEN_TIME_BREAK_MIN = "screen_time_break_min"
+        private const val KEY_SCREEN_TIME_USED_SEC = "screen_time_used_sec"
+        private const val KEY_SCREEN_TIME_LOCK_UNTIL = "screen_time_lock_until_ms"
 
         fun isValidTenDigitPin(pin: String): Boolean {
             return pin.length == 10 && pin.all { it in '0'..'9' }

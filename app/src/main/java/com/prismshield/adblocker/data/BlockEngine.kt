@@ -35,6 +35,7 @@ class BlockEngine {
     private val adsDomainListSetRef = AtomicReference<PackedSortedDomainSet?>(null)
     private val adUrlPatternsRef = AtomicReference<List<String>>(emptyList())
     private val serviceMonitorRef = AtomicReference<ServiceMonitorEngine?>(null)
+    private val firewallEngineRef = AtomicReference<FirewallEngine?>(null)
 
     private val snapshotRef = AtomicReference(
         Snapshot(
@@ -68,6 +69,10 @@ class BlockEngine {
 
     fun attachServiceMonitor(monitor: ServiceMonitorEngine?) {
         serviceMonitorRef.set(monitor)
+    }
+
+    fun attachFirewallEngine(firewall: FirewallEngine?) {
+        firewallEngineRef.set(firewall)
     }
 
     fun updateConfiguration(
@@ -248,6 +253,15 @@ class BlockEngine {
                     matchedRule = domain
                 )
             }
+        }
+
+        // 5. Global Firewall Rules (Risky TLD / Dynamic DNS / Lockdown Mode)
+        firewallEngineRef.get()?.evaluateDomainAgainstFirewall(domain)?.let { fwReason ->
+            return MatchResult(
+                isBlocked = true,
+                reason = fwReason,
+                matchedRule = domain
+            )
         }
 
         return MatchResult(isBlocked = false, reason = "Allowed")
