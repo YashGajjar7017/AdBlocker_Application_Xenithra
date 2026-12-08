@@ -1,6 +1,7 @@
 package com.prismshield.adblocker.data
 
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.os.PowerManager
 import kotlinx.coroutines.CoroutineScope
@@ -114,8 +115,9 @@ class PreferencesRepository(context: Context) {
         MutableStateFlow(prefs.getBoolean(KEY_BROWSER_FINGERPRINT, true))
     val browserAntiFingerprint: StateFlow<Boolean> = _browserAntiFingerprint.asStateFlow()
 
-    /** YouTube Shorts blocking is permanently active and cannot be disabled. */
-    val blockYtShortsPermanently: Boolean = true
+    private val _blockYtShorts =
+        MutableStateFlow(prefs.getBoolean(KEY_BLOCK_YT_SHORTS, false))
+    val blockYtShorts: StateFlow<Boolean> = _blockYtShorts.asStateFlow()
 
     private val _blockYtVideos =
         MutableStateFlow(prefs.getBoolean(KEY_BLOCK_YT_VIDEOS, false))
@@ -146,7 +148,7 @@ class PreferencesRepository(context: Context) {
     val screenTimeLimitMinutes: StateFlow<Int> = _screenTimeLimitMinutes.asStateFlow()
 
     private val _screenTimeBreakMinutes =
-        MutableStateFlow(prefs.getInt(KEY_SCREEN_TIME_BREAK_MIN, 15))
+        MutableStateFlow(prefs.getInt(KEY_SCREEN_TIME_BREAK_MIN, 10))
     val screenTimeBreakMinutes: StateFlow<Int> = _screenTimeBreakMinutes.asStateFlow()
 
     private val _screenTimeUsedSeconds =
@@ -156,6 +158,10 @@ class PreferencesRepository(context: Context) {
     private val _screenTimeLockUntilMs =
         MutableStateFlow(prefs.getLong(KEY_SCREEN_TIME_LOCK_UNTIL, 0L))
     val screenTimeLockUntilMs: StateFlow<Long> = _screenTimeLockUntilMs.asStateFlow()
+
+    private val _phoneScreenTimeSnapshot =
+        MutableStateFlow(PhoneScreenTimeSnapshot())
+    val phoneScreenTimeSnapshot: StateFlow<PhoneScreenTimeSnapshot> = _phoneScreenTimeSnapshot.asStateFlow()
 
     init {
         blockEngine.attachServiceMonitor(serviceMonitor)
@@ -174,16 +180,29 @@ class PreferencesRepository(context: Context) {
         startScreenTimeTicker()
     }
 
+    fun refreshPhoneScreenTimeNow() {
+        val snap = ScreenTimeMonitor.queryTotalPhoneScreenTime(appContext)
+        _phoneScreenTimeSnapshot.value = snap
+        if (snap.hasUsagePermission) {
+            _screenTimeUsedSeconds.value = snap.totalPhoneSecondsToday.toInt()
+        }
+    }
+
     private fun startScreenTimeTicker() {
         ioScope.launch {
             val pm = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            var tickCount = 0
+            refreshPhoneScreenTimeNow()
             while (isActive) {
                 delay(1000L)
+                tickCount++
                 val now = System.currentTimeMillis()
+                if (tickCount % 5 == 0) {
+                    refreshPhoneScreenTimeNow()
+                }
                 val lockUntil = _screenTimeLockUntilMs.value
                 if (lockUntil > 0L) {
                     if (now >= lockUntil) {
-                        // Break period completed — reset used timer and unlock
                         _screenTimeLockUntilMs.value = 0L
                         _screenTimeUsedSeconds.value = 0
                         prefs.edit()
@@ -194,7 +213,12 @@ class PreferencesRepository(context: Context) {
                     continue
                 }
                 if (_screenTimeEnabled.value && (pm?.isInteractive != false)) {
-                    val nextSec = _screenTimeUsedSeconds.value + 1
+                    val snap = _phoneScreenTimeSnapshot.value
+                    val nextSec = if (snap.hasUsagePermission) {
+                        snap.totalPhoneSecondsToday.toInt()
+                    } else {
+                        _screenTimeUsedSeconds.value + 1
+                    }
                     _screenTimeUsedSeconds.value = nextSec
                     if (nextSec % 5 == 0) {
                         prefs.edit().putInt(KEY_SCREEN_TIME_USED_SEC, nextSec).apply()
@@ -208,6 +232,17 @@ class PreferencesRepository(context: Context) {
                             .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, targetUntil)
                             .putInt(KEY_SCREEN_TIME_USED_SEC, nextSec)
                             .apply()
+
+                        // Minimize active background app to Home, then launch Blackhole Lock screen
+                        ScreenTimeMonitor.minimizeCurrentAppToHome(appContext)
+                        delay(280L)
+                        runCatching {
+                            val lockIntent = Intent(appContext, com.prismshield.adblocker.ui.MainActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                putExtra(EXTRA_SCREEN_TIME_LOCK_TRIGGERED, true)
+                            }
+                            appContext.startActivity(lockIntent)
+                        }
                     }
                 }
             }
@@ -296,8 +331,15 @@ class PreferencesRepository(context: Context) {
             enabledCategories = _enabledCategories.value,
             shieldLevel = _shieldLevel.value,
             blockYtVideos = _blockYtVideos.value,
+            blockYtShorts = _blockYtShorts.value,
             bundled500kEnabled = _bundled500kEnabled.value
         )
+    }
+
+    fun setBlockYtShorts(enabled: Boolean) {
+        _blockYtShorts.value = enabled
+        prefs.edit().putBoolean(KEY_BLOCK_YT_SHORTS, enabled).apply()
+        syncBlockEngine()
     }
 
     fun setBlockYtVideos(enabled: Boolean) {
@@ -938,7 +980,9 @@ class PreferencesRepository(context: Context) {
         private const val KEY_BROWSER_HTTPS_UPGRADE = "browser_https_upgrade"
         private const val KEY_BROWSER_BLOCK_POPUPS = "browser_block_popups"
         private const val KEY_BROWSER_FINGERPRINT = "browser_fingerprint"
+        private const val KEY_BLOCK_YT_SHORTS = "block_yt_shorts"
         private const val KEY_BLOCK_YT_VIDEOS = "block_yt_videos"
+        const val EXTRA_SCREEN_TIME_LOCK_TRIGGERED = "extra_screen_time_lock_triggered"
         private const val KEY_YT_PIN_HASH = "yt_pin_sha256"
         private const val KEY_SITE_SHIELDS_PAUSED = "site_shields_paused"
         private const val KEY_BUNDLED_500K_ENABLED = "bundled_500k_enabled"

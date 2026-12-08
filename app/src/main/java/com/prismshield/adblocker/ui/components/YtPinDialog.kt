@@ -53,6 +53,7 @@ fun YtFocusPinDialog(
 
     val isSetup = mode == YtPinDialogMode.SETUP_TO_ENABLE_YT || mode == YtPinDialogMode.SETUP_SHIELD_PIN
     val isVerify = mode == YtPinDialogMode.VERIFY_TO_DISABLE_YT ||
+        mode == YtPinDialogMode.VERIFY_TO_DISABLE_SHORTS ||
         mode == YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD ||
         mode == YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD ||
         mode == YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME
@@ -60,7 +61,8 @@ fun YtFocusPinDialog(
     val title = when (mode) {
         YtPinDialogMode.SETUP_TO_ENABLE_YT -> "Set 10-Digit Security PIN"
         YtPinDialogMode.SETUP_SHIELD_PIN -> "Set 10-Digit Shield PIN"
-        YtPinDialogMode.VERIFY_TO_DISABLE_YT -> "Unlock YouTube Videos"
+        YtPinDialogMode.VERIFY_TO_DISABLE_YT -> "Unlock YouTube"
+        YtPinDialogMode.VERIFY_TO_DISABLE_SHORTS -> "Disable Shorts Blocker"
         YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD -> "Deactivate Shield"
         YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD -> "Pause Shield"
         YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME -> "Unlock Screen Time"
@@ -69,11 +71,13 @@ fun YtFocusPinDialog(
 
     val subtitle = when (mode) {
         YtPinDialogMode.SETUP_TO_ENABLE_YT ->
-            "This 10-digit PIN locks both the main Shield deactivation/pause and YouTube Video Blocker."
+            "This 10-digit PIN locks both the main Shield deactivation/pause and YouTube Blocker."
         YtPinDialogMode.SETUP_SHIELD_PIN ->
             "Create a 10-digit PIN required whenever anyone tries to deactivate or pause the Shield."
         YtPinDialogMode.VERIFY_TO_DISABLE_YT ->
-            "Enter your 10-digit Security PIN to disable YouTube Video Blocker."
+            "Enter your 10-digit Security PIN to disable YouTube Blocker."
+        YtPinDialogMode.VERIFY_TO_DISABLE_SHORTS ->
+            "Enter your 10-digit Security PIN to turn off YouTube Shorts Blocker."
         YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD ->
             "Shield Lock is active. Enter your 10-digit Security PIN to deactivate background protection."
         YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD ->
@@ -183,6 +187,7 @@ fun YtFocusPinDialog(
                         YtPinDialogMode.SETUP_TO_ENABLE_YT -> "Save & Lock"
                         YtPinDialogMode.SETUP_SHIELD_PIN -> "Save PIN"
                         YtPinDialogMode.VERIFY_TO_DISABLE_YT -> "Unlock"
+                        YtPinDialogMode.VERIFY_TO_DISABLE_SHORTS -> "Disable"
                         YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD -> "Deactivate"
                         YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD -> "Pause"
                         YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME -> "Unlock"

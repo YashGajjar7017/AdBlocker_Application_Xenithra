@@ -1,8 +1,10 @@
 package com.prismshield.adblocker.ui.components
 
+import android.app.WallpaperManager
+import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -15,6 +17,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,24 +34,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.Email
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Games
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Map
-import androidx.compose.material.icons.rounded.Message
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Photo
-import androidx.compose.material.icons.rounded.PlayCircle
-import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.ShoppingBag
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -56,6 +44,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -71,15 +60,22 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.drawable.toBitmap
+import com.prismshield.adblocker.data.BlackholeAudioEngine
+import com.prismshield.adblocker.data.ScreenTimeMonitor
 import com.prismshield.adblocker.ui.theme.PrismColors
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -90,18 +86,18 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private data class HomeIconMock(
+private data class RealHomeAppIcon(
     val label: String,
-    val icon: ImageVector,
-    val color: Color
+    val bitmap: ImageBitmap?
 )
 
 /**
- * Full-screen Screen Time Lock sequence:
- * 1) Home icons drop off one by one with gravity
+ * Full-screen Screen Time Lock sequence with real installed app icons, wallpaper backdrop,
+ * synthesized Blackhole sound effects, and 5-10+ min custom lockout countdown:
+ * 1) Real installed app icons drop off one by one with gravity
  * 2) Empty animated wallpaper ripples briefly
- * 3) Blackhole event horizon & accretion vortex forms and sucks everything inside
- * 4) Clean popup informs user when the phone will continue after custom break time
+ * 3) Blackhole event horizon & accretion vortex sucks everything inside (with sub-bass/whoosh audio)
+ * 4) Lockout timer message informs user when the phone continues after custom break time
  */
 @Composable
 fun BlackholeLockOverlay(
@@ -112,36 +108,47 @@ fun BlackholeLockOverlay(
     onDismissTest: () -> Unit,
     onUnlockWithPin: () -> Unit
 ) {
-    val icons = remember {
-        listOf(
-            HomeIconMock("Browser", Icons.Rounded.Public, Color(0xFF0A84FF)),
-            HomeIconMock("Video", Icons.Rounded.PlayCircle, Color(0xFFFF453A)),
-            HomeIconMock("Messages", Icons.Rounded.Message, Color(0xFF30D158)),
-            HomeIconMock("Photos", Icons.Rounded.Photo, Color(0xFFFF9F0A)),
-            HomeIconMock("Camera", Icons.Rounded.CameraAlt, Color(0xFF8E8E93)),
-            HomeIconMock("Music", Icons.Rounded.MusicNote, Color(0xFFFF375F)),
-            HomeIconMock("Maps", Icons.Rounded.Map, Color(0xFF32ADE6)),
-            HomeIconMock("Mail", Icons.Rounded.Email, Color(0xFF0A84FF)),
-            HomeIconMock("Explore", Icons.Rounded.Explore, Color(0xFF5E5CE6)),
-            HomeIconMock("Games", Icons.Rounded.Games, Color(0xFFBF5AF2)),
-            HomeIconMock("Files", Icons.Rounded.Folder, Color(0xFF64D2FF)),
-            HomeIconMock("Store", Icons.Rounded.ShoppingBag, Color(0xFF30D158)),
-            HomeIconMock("Clock", Icons.Rounded.Alarm, Color(0xFFFF9F0A)),
-            HomeIconMock("Apps", Icons.Rounded.Apps, Color(0xFF5E5CE6)),
-            HomeIconMock("Focus", Icons.Rounded.Timer, Color(0xFF0A84FF)),
-            HomeIconMock("Settings", Icons.Rounded.Settings, Color(0xFF636366))
-        )
+    val context = LocalContext.current
+    val audioEngine = remember { BlackholeAudioEngine() }
+
+    DisposableEffect(Unit) {
+        onDispose { audioEngine.stop() }
+    }
+
+    // Load up to 16 real installed launcher app icons from the user's phone
+    val homeIcons = remember {
+        val list = mutableListOf<RealHomeAppIcon>()
+        runCatching {
+            val pm = context.packageManager
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            val resolved = pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
+                .distinctBy { it.activityInfo?.packageName }
+                .take(16)
+            for (info in resolved) {
+                val label = info.loadLabel(pm)?.toString() ?: "App"
+                val bmp = runCatching { info.loadIcon(pm).toBitmap(96, 96).asImageBitmap() }.getOrNull()
+                list.add(RealHomeAppIcon(label, bmp))
+            }
+        }
+        while (list.size < 16) {
+            list.add(RealHomeAppIcon("App ${list.size + 1}", null))
+        }
+        list
+    }
+
+    // Try reading device wallpaper safely (falls back to animated dark-slate wallpaper if restricted)
+    val wallpaperBitmap = remember {
+        runCatching {
+            val wm = WallpaperManager.getInstance(context)
+            wm.peekDrawable()?.toBitmap(540, 960)?.asImageBitmap()
+        }.getOrNull()
     }
 
     var replayKey by remember { mutableIntStateOf(0) }
     val timeline = remember(replayKey) { Animatable(0f) }
 
-    // Drive smooth 6.2-second choreography:
-    // 0.00 -> 0.36 : icons drop off one by one (0 - 2.2s)
-    // 0.36 -> 0.50 : empty animated wallpaper phase (2.2s - 3.1s)
-    // 0.50 -> 0.90 : blackhole opens & sucks all icons + wallpaper particles inside (3.1s - 5.6s)
-    // 0.90 -> 1.00 : popup message appears over swirling singularity
     LaunchedEffect(replayKey) {
+        audioEngine.playFullBlackholeSequence()
         timeline.snapTo(0f)
         timeline.animateTo(
             targetValue = 1f,
@@ -179,7 +186,7 @@ fun BlackholeLockOverlay(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(5500, easing = LinearEasing),
+            animation = tween(5200, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "spin"
@@ -188,7 +195,7 @@ fun BlackholeLockOverlay(
         initialValue = 0f,
         targetValue = (2f * Math.PI).toFloat(),
         animationSpec = infiniteRepeatable(
-            animation = tween(4000, easing = LinearEasing),
+            animation = tween(3800, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "wave"
@@ -204,69 +211,81 @@ fun BlackholeLockOverlay(
             .fillMaxSize()
             .background(Color(0xFF040508))
     ) {
-        // Animated Wallpaper + Blackhole Accretion Vortex + Sucked Star Particles
+        // Optional actual phone wallpaper layer that shrinks & fades as blackhole sucks light
+        if (wallpaperBitmap != null && suctionProgress < 0.96f) {
+            val wpScale = (1f - suctionProgress * 0.88f).coerceIn(0.1f, 1f)
+            Image(
+                bitmap = wallpaperBitmap,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scale(wpScale)
+                    .rotate(suctionProgress * 120f)
+                    .alpha((0.65f * (1f - suctionProgress)).coerceIn(0f, 1f))
+            )
+        }
+
+        // Animated Wallpaper Waves + Blackhole Accretion Vortex + Sucked Star Particles
         Canvas(modifier = Modifier.fillMaxSize()) {
             val cx = size.width / 2f
             val cy = size.height / 2f
 
-            // Empty animated wallpaper gradient & gentle moving aurora waves (dims as blackhole sucks light)
-            val wallpaperLight = (1f - suctionProgress * 0.85f).coerceIn(0.15f, 1f)
+            val wallpaperLight = (1f - suctionProgress * 0.85f).coerceIn(0.12f, 1f)
             drawRect(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFF0D1426).copy(alpha = wallpaperLight),
-                        Color(0xFF141B30).copy(alpha = wallpaperLight),
-                        Color(0xFF070910)
+                        Color(0xFF0B1222).copy(alpha = 0.72f * wallpaperLight),
+                        Color(0xFF10192E).copy(alpha = 0.65f * wallpaperLight),
+                        Color(0xFF05070D).copy(alpha = 0.88f)
                     )
                 )
             )
 
             // Wallpaper floating light rings (warped inward during suction)
-            for (i in 0 until 18) {
-                val baseAngle = (i * 20f) + wavePhase * 15f + suctionProgress * 360f * (1f + (i % 3) * 0.2f)
+            for (i in 0 until 20) {
+                val baseAngle = (i * 18f) + wavePhase * 18f + suctionProgress * 420f * (1f + (i % 3) * 0.2f)
                 val rad = Math.toRadians(baseAngle.toDouble())
-                val baseDist = (size.minDimension * (0.18f + (i % 5) * 0.11f)) * (1f - suctionProgress * 0.96f)
+                val baseDist = (size.minDimension * (0.16f + (i % 5) * 0.11f)) * (1f - suctionProgress * 0.97f)
                 val px = cx + (baseDist * cos(rad)).toFloat()
                 val py = cy + (baseDist * sin(rad)).toFloat()
                 drawCircle(
                     color = (if (i % 2 == 0) PrismColors.AccentBlue else Color(0xFF7B61FF))
                         .copy(alpha = (0.35f * (1f - suctionProgress * 0.5f)).coerceAtLeast(0.05f)),
-                    radius = (18f - suctionProgress * 14f).coerceAtLeast(2f),
+                    radius = (16f - suctionProgress * 13f).coerceAtLeast(2f),
                     center = Offset(px, py)
                 )
             }
 
-            // Blackhole Structure (Event Horizon + Accretion Disk + Gravitational Rings)
+            // Blackhole Structure (Event Horizon + Accretion Disk + Gravitational Lensing)
             if (blackholeSizeFactor > 0f) {
-                val bhRadius = size.minDimension * 0.22f * blackholeSizeFactor
+                val bhRadius = size.minDimension * 0.23f * blackholeSizeFactor
 
-                // Outer accretion glow
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
                             Color.Black,
-                            Color(0xFF0A84FF).copy(alpha = 0.55f * blackholeSizeFactor),
+                            Color(0xFF0A84FF).copy(alpha = 0.60f * blackholeSizeFactor),
                             Color(0xFFFF6B35).copy(alpha = 0.35f * blackholeSizeFactor),
                             Color.Transparent
                         ),
                         center = Offset(cx, cy),
-                        radius = bhRadius * 2.5f
+                        radius = bhRadius * 2.6f
                     ),
-                    radius = bhRadius * 2.5f,
+                    radius = bhRadius * 2.6f,
                     center = Offset(cx, cy)
                 )
 
-                // Rotating gravitational lensing rings
                 for (ring in 1..4) {
-                    val r = bhRadius * (1.08f + ring * 0.24f)
-                    val angleOffset = spinAngle * (if (ring % 2 == 0) 1f else -1.3f)
+                    val r = bhRadius * (1.06f + ring * 0.24f)
+                    val angleOffset = spinAngle * (if (ring % 2 == 0) 1f else -1.35f)
                     drawArc(
                         brush = Brush.sweepGradient(
                             colors = listOf(
                                 Color(0xFFFF9F0A),
                                 Color(0xFF0A84FF),
                                 Color.Transparent,
-                                Color(0xFFFF453A),
+                                Color(0xFF5E5CE6),
                                 Color.Transparent
                             ),
                             center = Offset(cx, cy)
@@ -280,14 +299,9 @@ fun BlackholeLockOverlay(
                     )
                 }
 
-                // Pure black singularity core
+                drawCircle(color = Color.Black, radius = bhRadius, center = Offset(cx, cy))
                 drawCircle(
-                    color = Color.Black,
-                    radius = bhRadius,
-                    center = Offset(cx, cy)
-                )
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.45f * blackholeSizeFactor),
+                    color = Color.White.copy(alpha = 0.48f * blackholeSizeFactor),
                     radius = bhRadius,
                     center = Offset(cx, cy),
                     style = Stroke(width = 2.dp.toPx())
@@ -295,33 +309,30 @@ fun BlackholeLockOverlay(
             }
         }
 
-        // 4x4 Home Screen Icons Grid: Drop off one by one -> then spiral into Blackhole
+        // 4x4 Real Installed App Icons Grid: Drop off one by one -> then spiral into Blackhole
         val cols = 4
-        val cellW = screenWidthPx * 0.20f
+        val cellW = screenWidthPx * 0.21f
         val startX = (screenWidthPx - cellW * cols) / 2f
         val startY = screenHeightPx * 0.14f
 
-        icons.forEachIndexed { index, item ->
+        homeIcons.forEachIndexed { index, item ->
             val row = index / cols
             val col = index % cols
             val originX = startX + col * cellW + cellW * 0.15f
             val originY = startY + row * (cellW * 1.15f)
 
-            // Staggered drop start between 0.00 and 0.26
             val dropStart = index * 0.017f
             val dropDur = 0.12f
             val localDrop = ((progress - dropStart) / dropDur).coerceIn(0f, 1f)
-            // Gravity curve t^2
             val fallFrac = localDrop.pow(2f)
             val floorY = screenHeightPx * 0.78f - (row * 10f)
             val droppedY = originY + (floorY - originY) * fallFrac
             val dropTilt = (if (index % 2 == 0) 1f else -1f) * 18f * fallFrac
 
-            // Vortex spiral into center (screenWidthPx/2, screenHeightPx/2)
             val centerTargetX = screenWidthPx / 2f - 28f
             val centerTargetY = screenHeightPx / 2f - 28f
             val iconSuction = ((suctionProgress - index * 0.015f) / 0.75f).coerceIn(0f, 1f)
-            val spiralAngle = iconSuction * 7.5f + index * 0.4f
+            val spiralAngle = iconSuction * 7.8f + index * 0.4f
             val dx = originX - centerTargetX
             val dy = droppedY - centerTargetY
             val shrink = (1f - iconSuction).coerceIn(0f, 1f)
@@ -335,29 +346,37 @@ fun BlackholeLockOverlay(
                         .offset { IntOffset(curX.roundToInt(), curY.roundToInt()) }
                         .scale(shrink)
                         .rotate(dropTilt + iconSuction * 540f)
-                        .alpha(shrink),
+                        .alpha(shrink)
+                        .width(58.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(54.dp)
-                            .clip(RoundedCornerShape(15.dp))
-                            .background(item.color.copy(alpha = 0.90f))
-                            .border(0.75.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(15.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = item.icon,
+                    if (item.bitmap != null) {
+                        Image(
+                            bitmap = item.bitmap,
                             contentDescription = item.label,
-                            tint = Color.White,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier
+                                .size(54.dp)
+                                .clip(RoundedCornerShape(14.dp))
                         )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(54.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(PrismColors.AccentBlue.copy(alpha = 0.85f))
+                                .border(0.75.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(14.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.Apps, contentDescription = item.label, tint = Color.White, modifier = Modifier.size(28.dp))
+                        }
                     }
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
                         text = item.label,
                         fontSize = 10.sp,
-                        color = Color.White.copy(alpha = 0.85f * (1f - localDrop))
+                        color = Color.White.copy(alpha = 0.88f * (1f - localDrop)),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -392,7 +411,7 @@ fun BlackholeLockOverlay(
                         border = BorderStroke(0.75.dp, PrismColors.AccentBlue.copy(alpha = 0.5f))
                     ) {
                         Text(
-                            text = if (isTestMode) "TEST PREVIEW • BLACKHOLE LOCK" else "SCREEN TIME LIMIT REACHED",
+                            text = if (isTestMode) "TEST PREVIEW • BLACKHOLE LOCK" else "PHONE LOCKED • SCREEN TIME OVER",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp,
@@ -404,14 +423,14 @@ fun BlackholeLockOverlay(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
-                        text = "Time for a Break",
+                        text = "Phone Paused for Break",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = PrismColors.TextPrimary
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Your custom screen time is over. Everything will continue after your ${breakMinutes}-minute break (resumes at $resumeClock).",
+                        text = "Your total phone screen time is exhausted. The phone will unlock and continue after ${breakMinutes} minutes (at $resumeClock).",
                         fontSize = 13.5.sp,
                         color = PrismColors.TextSecondary,
                         textAlign = TextAlign.Center,
@@ -422,18 +441,33 @@ fun BlackholeLockOverlay(
 
                     Text(
                         text = String.format("%02d:%02d", mins, secs),
-                        fontSize = 40.sp,
+                        fontSize = 42.sp,
                         fontWeight = FontWeight.Bold,
                         color = PrismColors.TextPrimary
                     )
                     Text(
-                        text = "CONTINUES AFTER CUSTOM TIME",
+                        text = "UNLOCKS AUTOMATICALLY AFTER TIMER",
                         fontSize = 10.sp,
                         letterSpacing = 1.sp,
                         color = PrismColors.TextMuted
                     )
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    if (ScreenTimeMonitor.isDeviceAdminActive(context) && !isTestMode) {
+                        Button(
+                            onClick = { ScreenTimeMonitor.lockScreenIfAdmin(context) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = PrismColors.DangerRed,
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Text("Lock Device Screen Now", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
 
                     if (isTestMode) {
                         Row(
@@ -450,7 +484,10 @@ fun BlackholeLockOverlay(
                                 Text("Replay", fontSize = 12.sp)
                             }
                             Button(
-                                onClick = onDismissTest,
+                                onClick = {
+                                    audioEngine.stop()
+                                    onDismissTest()
+                                },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(

@@ -446,8 +446,8 @@ object BuiltInBlocklists {
     val HEURISTIC_AD_SUBDOMAIN_PREFIXES = listOf(
         "ad.", "ads.", "adserver.", "adservice.", "adsystem.", "adtrack.",
         "analytics.", "telemetry.", "metrics.", "pixel.", "beacon.", "track.",
-        "tracker.", "tracking.", "click.", "clicks.", "pop.", "popup.",
-        "banners.", "banner.", "promo.", "sponsor.", "sponsored."
+        "tracker.", "tracking.", "click.", "clicks.", "pop.", "popup.", "popunder.",
+        "redir.", "redirect.", "banners.", "banner.", "promo.", "sponsor.", "sponsored."
     )
 
     /**
@@ -497,6 +497,7 @@ object BuiltInBlocklists {
         "manifest.googlevideo.com",
         "redirector.googlevideo.com",
         "youtubei.googleapis.com",
+        "youtube.googleapis.com",
         "youtubeembeddedplayer.googleapis.com",
         "youtube-nocookie.com",
         "www.youtube-nocookie.com",
@@ -508,7 +509,10 @@ object BuiltInBlocklists {
         "i.ytimg.com",
         "i9.ytimg.com",
         "s.ytimg.com",
-        "music.youtube.com"
+        "music.youtube.com",
+        "tv.youtube.com",
+        "kids.youtube.com",
+        "studio.youtube.com"
     )
 
     val YOUTUBE_SHORTS_URL_PATTERNS = listOf(

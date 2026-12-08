@@ -1,5 +1,7 @@
 package com.prismshield.adblocker.ui.screens
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -27,13 +29,14 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -46,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,10 +68,11 @@ import com.prismshield.adblocker.ui.theme.PrismColors
 fun DashboardScreen(
     viewModel: MainViewModel,
     onToggleVpn: () -> Unit,
-    onOpenBrowser: () -> Unit,
+    onOpenScreenTime: () -> Unit,
     onOpenBulkDomains: () -> Unit,
     onOpenServices: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val repo = viewModel.repository
     val isVpnRunning by repo.isVpnRunning.collectAsState()
     val isPaused by repo.isProtectionPaused.collectAsState()
@@ -77,6 +82,7 @@ fun DashboardScreen(
     val stats by repo.stats.collectAsState()
     val selectedDns by repo.selectedDnsProvider.collectAsState()
     val useDoh by repo.useDoh.collectAsState()
+    val blockYtShorts by repo.blockYtShorts.collectAsState()
     val blockYtVideos by repo.blockYtVideos.collectAsState()
     val hasPin by repo.hasYtPin.collectAsState()
     val pinLockEnabled by repo.shieldPinLockEnabled.collectAsState()
@@ -194,10 +200,10 @@ fun DashboardScreen(
                             )
                         }
                         QuickPillButton(
-                            icon = Icons.Rounded.Public,
-                            label = "Browser",
+                            icon = Icons.Rounded.Timer,
+                            label = "Screen Time",
                             accent = PrismColors.AccentBlue,
-                            onClick = onOpenBrowser
+                            onClick = onOpenScreenTime
                         )
                         QuickPillButton(
                             icon = Icons.Rounded.Bolt,
@@ -267,9 +273,9 @@ fun DashboardScreen(
             }
         }
 
-        // YouTube Focus Guard
+        // YouTube Focus Guard (Toggleable Shorts + Toggleable All YouTube)
         item {
-            GlassyPrismCard(highlighted = blockYtVideos) {
+            GlassyPrismCard(highlighted = blockYtVideos || blockYtShorts) {
                 Text(
                     text = "YouTube Focus Guard",
                     fontSize = 15.sp,
@@ -278,24 +284,38 @@ fun DashboardScreen(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 
+                // Toggleable YouTube Shorts Blocker (with Accessibility Guard for YouTube app)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color(0x12FFFFFF))
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                        Text("YouTube Shorts Blocker", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = PrismColors.TextPrimary)
-                        Text("Permanently blocks /shorts/, shelves & reel feeds", fontSize = 11.sp, color = PrismColors.TextSecondary)
+                        Text("Block YouTube Shorts", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = PrismColors.TextPrimary)
+                        Text(
+                            if (blockYtShorts) "ON • Blocks Shorts in YouTube app & browsers"
+                            else "Toggle ON to auto-exit YouTube Shorts",
+                            fontSize = 11.sp,
+                            color = if (blockYtShorts) PrismColors.SuccessGreen else PrismColors.TextSecondary
+                        )
                     }
-                    PrismBadge(text = "PERMANENT ON", accent = PrismColors.SuccessGreen)
+                    Switch(
+                        checked = blockYtShorts,
+                        onCheckedChange = { viewModel.onYtShortsToggleRequested() },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = PrismColors.SuccessGreen
+                        )
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
+                // Toggleable Full YouTube Blocker
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -306,10 +326,10 @@ fun DashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                        Text("Block YouTube Videos", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = PrismColors.TextPrimary)
+                        Text("Block YouTube (All Videos & App)", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = PrismColors.TextPrimary)
                         Text(
-                            if (blockYtVideos) "ON • 10-digit PIN required to turn off"
-                            else "Toggle ON to block YouTube videos (10-digit PIN)",
+                            if (blockYtVideos) "ON • Blocks all YouTube domains (10-digit PIN to disable)"
+                            else "Toggle ON to stop YouTube completely (10-digit PIN lock)",
                             fontSize = 11.sp,
                             color = if (blockYtVideos) PrismColors.AccentBlue else PrismColors.TextSecondary
                         )
@@ -323,6 +343,32 @@ fun DashboardScreen(
                         )
                     )
                 }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedButton(
+                    onClick = {
+                        runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("Enable Accessibility Shorts Guard (For Official YouTube App)", fontSize = 11.sp, color = PrismColors.AccentBlue)
+                }
+            }
+        }
+
+        // System-Wide Brave/Chrome Popup, Redirect & Adblock Tip
+        item {
+            GlassyPrismCard {
+                Text("System-Wide Browser Protection", fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = PrismColors.TextPrimary)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    "Blocks popup, redirect & ad domains across Brave, Chrome & all apps. For maximum blocking in Chrome/Brave, turn OFF \"Use Secure DNS\" in browser settings and set Android Private DNS to Off.",
+                    fontSize = 11.5.sp,
+                    color = PrismColors.TextSecondary,
+                    lineHeight = 16.sp
+                )
             }
         }
 

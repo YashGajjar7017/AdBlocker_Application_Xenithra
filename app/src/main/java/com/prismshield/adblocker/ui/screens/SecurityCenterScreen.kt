@@ -69,7 +69,7 @@ import com.prismshield.adblocker.ui.theme.PrismColors
 @Composable
 fun SecurityCenterScreen(viewModel: MainViewModel) {
     var selectedSection by remember { mutableIntStateOf(0) }
-    val sections = listOf("Firewall", "Malware Scan", "Screen Time")
+    val sections = listOf("App Firewall", "Malware Scan")
 
     Column(modifier = Modifier.fillMaxSize()) {
         // Apple-style 3-segment header control
@@ -106,8 +106,7 @@ fun SecurityCenterScreen(viewModel: MainViewModel) {
 
         when (selectedSection) {
             0 -> FirewallSection(viewModel)
-            1 -> MalwareScanSection(viewModel)
-            else -> ScreenTimeSection(viewModel)
+            else -> MalwareScanSection(viewModel)
         }
     }
 }

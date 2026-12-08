@@ -23,11 +23,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -48,11 +48,11 @@ import com.prismshield.adblocker.ui.components.FloatingPrismNavBar
 import com.prismshield.adblocker.ui.components.NavTabItem
 import com.prismshield.adblocker.ui.components.PrismAuroraBackground
 import com.prismshield.adblocker.ui.components.YtFocusPinDialog
-import com.prismshield.adblocker.ui.screens.BrowserScreen
 import com.prismshield.adblocker.ui.screens.DashboardScreen
+import com.prismshield.adblocker.ui.screens.ScreenTimeScreen
 import com.prismshield.adblocker.ui.screens.SecurityCenterScreen
 import com.prismshield.adblocker.ui.screens.ServicesMonitorScreen
-import com.prismshield.adblocker.ui.screens.ToolboxScreen
+import com.prismshield.adblocker.ui.screens.SystemAdminScreen
 import com.prismshield.adblocker.ui.theme.PrismShieldTheme
 import com.prismshield.adblocker.vpn.PrismVpnService
 
@@ -140,13 +140,14 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // 5 Clean Tabs: Shield | Time | Firewall | System | Lists (No inbuilt browser)
                 val navItems = remember {
                     listOf(
                         NavTabItem("shield", "Shield", Icons.Rounded.Shield),
-                        NavTabItem("browser", "Browser", Icons.Rounded.Public),
+                        NavTabItem("screentime", "Time", Icons.Rounded.Timer),
                         NavTabItem("firewall", "Firewall", Icons.Rounded.LocalFireDepartment),
-                        NavTabItem("lists", "Lists", Icons.Rounded.EditNote),
-                        NavTabItem("profile", "Profile", Icons.Rounded.Person)
+                        NavTabItem("system", "System", Icons.Rounded.AdminPanelSettings),
+                        NavTabItem("lists", "Lists", Icons.Rounded.EditNote)
                     )
                 }
 
@@ -182,7 +183,7 @@ class MainActivity : ComponentActivity() {
                                     "shield" -> DashboardScreen(
                                         viewModel = viewModel,
                                         onToggleVpn = { toggleVpnProtection() },
-                                        onOpenBrowser = { currentTab = "browser" },
+                                        onOpenScreenTime = { currentTab = "screentime" },
                                         onOpenBulkDomains = {
                                             listsSubtab = 0
                                             openBulkOnDomains = true
@@ -193,15 +194,15 @@ class MainActivity : ComponentActivity() {
                                             currentTab = "lists"
                                         }
                                     )
-                                    "browser" -> BrowserScreen(viewModel = viewModel)
+                                    "screentime" -> ScreenTimeScreen(viewModel = viewModel)
                                     "firewall" -> SecurityCenterScreen(viewModel = viewModel)
+                                    "system" -> SystemAdminScreen(viewModel = viewModel)
                                     "lists" -> ServicesMonitorScreen(
                                         viewModel = viewModel,
                                         initialSubtab = listsSubtab,
                                         openBulkEditorInitially = openBulkOnDomains,
                                         onBulkEditorHandled = { openBulkOnDomains = false }
                                     )
-                                    "profile" -> ToolboxScreen(viewModel = viewModel)
                                 }
                             }
 
@@ -214,7 +215,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    // Screen Time Blackhole Gravity Animation & Lock Overlay
+                    // Screen Time Blackhole Gravity Animation & Sound Lock Overlay
                     if (showBlackholeTest || isScreenTimeLocked) {
                         BlackholeLockOverlay(
                             breakMinutes = screenTimeBreakMin,

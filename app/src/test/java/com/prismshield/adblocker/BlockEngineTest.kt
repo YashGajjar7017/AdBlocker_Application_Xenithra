@@ -65,28 +65,40 @@ class BlockEngineTest {
     }
 
     @Test
-    fun `youtube shorts blocked permanently while youtube videos respect toggle`() {
+    fun `youtube shorts and youtube videos both respect their toggle states`() {
         val engine = BlockEngine()
         engine.updateConfiguration(
             customRules = emptyList(),
             enabledCategories = emptySet(),
             shieldLevel = ShieldLevel.STANDARD,
-            blockYtVideos = false
+            blockYtVideos = false,
+            blockYtShorts = false
         )
 
-        // Shorts are permanently blocked even when YT videos toggle is OFF
-        assertTrue(engine.evaluateUrl("https://www.youtube.com/shorts/abc123").isBlocked)
-        assertTrue(engine.evaluateUrl("https://m.youtube.com/shorts/xyz").isBlocked)
-        // Regular video allowed when toggle is OFF
+        // Both Shorts and regular videos allowed when both toggles are OFF
+        assertFalse(engine.evaluateUrl("https://www.youtube.com/shorts/abc123").isBlocked)
         assertFalse(engine.evaluateUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ").isBlocked)
         assertFalse(engine.evaluateDomain("googlevideo.com").isBlocked)
+
+        // Toggle YT Shorts ON while YT Videos remains OFF
+        engine.updateConfiguration(
+            customRules = emptyList(),
+            enabledCategories = emptySet(),
+            shieldLevel = ShieldLevel.STANDARD,
+            blockYtVideos = false,
+            blockYtShorts = true
+        )
+        assertTrue(engine.evaluateUrl("https://www.youtube.com/shorts/abc123").isBlocked)
+        assertTrue(engine.evaluateUrl("https://m.youtube.com/shorts/xyz").isBlocked)
+        assertFalse(engine.evaluateUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ").isBlocked)
 
         // Toggle YT Video Blocker ON
         engine.updateConfiguration(
             customRules = emptyList(),
             enabledCategories = emptySet(),
             shieldLevel = ShieldLevel.STANDARD,
-            blockYtVideos = true
+            blockYtVideos = true,
+            blockYtShorts = true
         )
         assertTrue(engine.evaluateUrl("https://www.youtube.com/shorts/abc123").isBlocked)
         assertTrue(engine.evaluateUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ").isBlocked)

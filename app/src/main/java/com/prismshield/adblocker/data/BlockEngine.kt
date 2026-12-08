@@ -28,6 +28,7 @@ class BlockEngine {
         val enabledCategories: Set<RuleCategory>,
         val shieldLevel: ShieldLevel,
         val blockYtVideos: Boolean,
+        val blockYtShorts: Boolean,
         val bundled500kEnabled: Boolean
     )
 
@@ -51,6 +52,7 @@ class BlockEngine {
             ),
             shieldLevel = ShieldLevel.AGGRESSIVE,
             blockYtVideos = false,
+            blockYtShorts = false,
             bundled500kEnabled = true
         )
     )
@@ -80,6 +82,7 @@ class BlockEngine {
         enabledCategories: Set<RuleCategory>,
         shieldLevel: ShieldLevel,
         blockYtVideos: Boolean = false,
+        blockYtShorts: Boolean = false,
         bundled500kEnabled: Boolean = true
     ) {
         val allowExact = HashSet<String>()
@@ -109,6 +112,7 @@ class BlockEngine {
                 enabledCategories = enabledCategories.toSet(),
                 shieldLevel = shieldLevel,
                 blockYtVideos = blockYtVideos,
+                blockYtShorts = blockYtShorts,
                 bundled500kEnabled = bundled500kEnabled
             )
         )
@@ -274,16 +278,15 @@ class BlockEngine {
         val lowerUrl = rawUrl.lowercase()
         val host = extractHost(lowerUrl) ?: return MatchResult(isBlocked = false)
 
-        // 0. Permanent YouTube Shorts Blocker (cannot be bypassed even if site shields are paused)
-        if (isYouTubeShortsUrl(lowerUrl)) {
+        val snap = snapshotRef.get()
+        if (snap.blockYtShorts && isYouTubeShortsUrl(lowerUrl)) {
             return MatchResult(
                 isBlocked = true,
-                reason = "YouTube Shorts Shield (Permanent)",
-                matchedRule = "yt-shorts-permanent"
+                reason = "YouTube Shorts Shield (Toggle ON)",
+                matchedRule = "yt-shorts"
             )
         }
 
-        val snap = snapshotRef.get()
         if (snap.blockYtVideos && isYouTubeVideoUrl(lowerUrl)) {
             return MatchResult(
                 isBlocked = true,

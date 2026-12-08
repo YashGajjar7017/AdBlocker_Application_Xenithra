@@ -14,9 +14,12 @@ import com.prismshield.adblocker.data.ListDownloader
 import com.prismshield.adblocker.data.MalwareScanner
 import com.prismshield.adblocker.data.PhoneScanSummary
 import com.prismshield.adblocker.data.RemoteFilterSource
+import com.prismshield.adblocker.data.RootSystemManager
 import com.prismshield.adblocker.data.RuleAction
 import com.prismshield.adblocker.data.RuleCategory
+import com.prismshield.adblocker.data.RunningProcessItem
 import com.prismshield.adblocker.data.ShieldLevel
+import com.prismshield.adblocker.data.SystemAppItem
 import com.prismshield.adblocker.vpn.PrismVpnService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +47,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     enum class YtPinDialogMode {
         SETUP_TO_ENABLE_YT,
         VERIFY_TO_DISABLE_YT,
+        VERIFY_TO_DISABLE_SHORTS,
         SETUP_SHIELD_PIN,
         VERIFY_TO_DEACTIVATE_SHIELD,
         VERIFY_TO_PAUSE_SHIELD,
@@ -72,11 +76,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _showBlackholeTest = MutableStateFlow(false)
     val showBlackholeTest: StateFlow<Boolean> = _showBlackholeTest.asStateFlow()
 
+    private val _isRooted = MutableStateFlow<Boolean?>(null)
+    val isRooted: StateFlow<Boolean?> = _isRooted.asStateFlow()
+
+    private val _runningProcesses = MutableStateFlow<List<RunningProcessItem>>(emptyList())
+    val runningProcesses: StateFlow<List<RunningProcessItem>> = _runningProcesses.asStateFlow()
+
+    private val _systemApps = MutableStateFlow<List<SystemAppItem>>(emptyList())
+    val systemApps: StateFlow<List<SystemAppItem>> = _systemApps.asStateFlow()
+
+    private val _isLoadingSystem = MutableStateFlow(false)
+    val isLoadingSystem: StateFlow<Boolean> = _isLoadingSystem.asStateFlow()
+
     private val _ytPinDialogMode = MutableStateFlow<YtPinDialogMode?>(null)
     val ytPinDialogMode: StateFlow<YtPinDialogMode?> = _ytPinDialogMode.asStateFlow()
 
     init {
         loadInstalledApps()
+        refreshSystemAdminAndRoot()
     }
 
     fun clearBanner() {
@@ -132,6 +149,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         repository.toggleCategory(category, enabled)
     }
 
+    fun onYtShortsToggleRequested() {
+        if (!repository.blockYtShorts.value) {
+            repository.setBlockYtShorts(true)
+            showBanner("YouTube Shorts Blocker ON (Enable Accessibility Guard for YouTube app)")
+        } else {
+            if (repository.hasYtPin.value && repository.shieldPinLockEnabled.value) {
+                _ytPinDialogMode.value = YtPinDialogMode.VERIFY_TO_DISABLE_SHORTS
+            } else {
+                repository.setBlockYtShorts(false)
+                showBanner("YouTube Shorts Blocker turned OFF")
+            }
+        }
+    }
+
     fun onYtVideoToggleRequested() {
         if (!repository.blockYtVideos.value) {
             // Turning ON YouTube Video Blocker
@@ -140,7 +171,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 repository.setBlockYtVideos(true)
                 PrismVpnService.rebuildIfRunning(getApplication())
-                showBanner("YouTube Video Blocker ON (10-digit PIN required to turn off)")
+                if (_isRooted.value == true) {
+                    viewModelScope.launch { RootSystemManager.forceStopPackage("com.google.android.youtube") }
+                }
+                showBanner("YouTube Blocker ON — YouTube traffic blocked (10-digit PIN to turn off)")
             }
         } else {
             // Turning OFF YouTube Video Blocker requires verifying the 10-digit PIN
@@ -195,7 +229,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             YtPinDialogMode.VERIFY_TO_DISABLE_YT -> {
                 repository.setBlockYtVideos(false)
                 PrismVpnService.rebuildIfRunning(getApplication())
-                showBanner("YouTube Video Blocker turned OFF (Shorts remain permanently blocked)")
+                showBanner("YouTube Blocker turned OFF")
+            }
+            YtPinDialogMode.VERIFY_TO_DISABLE_SHORTS -> {
+                repository.setBlockYtShorts(false)
+                showBanner("YouTube Shorts Blocker turned OFF")
             }
             YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD -> {
                 PrismVpnService.stop(getApplication(), pinVerified = true)
@@ -250,6 +288,83 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     "Scan complete: ${summary.totalScanned} apps verified clean"
                 }
             )
+        }
+    }
+
+    fun refreshScreenTimeNow() {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.refreshPhoneScreenTimeNow()
+        }
+    }
+
+    fun refreshSystemAdminAndRoot() {
+        viewModelScope.launch {
+            _isLoadingSystem.value = true
+            val rooted = RootSystemManager.checkRootAccess()
+            _isRooted.value = rooted
+            _runningProcesses.value = RootSystemManager.listRunningProcesses(getApplication(), rooted)
+            _systemApps.value = RootSystemManager.listSystemApps(getApplication())
+            _isLoadingSystem.value = false
+        }
+    }
+
+    fun killProcess(pid: Int, name: String) {
+        viewModelScope.launch {
+            val res = RootSystemManager.killProcessByPid(pid)
+            if (res.success) {
+                showBanner("Killed process $name (PID $pid)")
+                refreshSystemAdminAndRoot()
+            } else {
+                showBanner("Root required to kill $name (${res.output.take(40)})")
+            }
+        }
+    }
+
+    fun forceStopProcess(packageName: String) {
+        viewModelScope.launch {
+            val res = RootSystemManager.forceStopPackage(packageName)
+            if (res.success) {
+                showBanner("Stopped $packageName")
+                refreshSystemAdminAndRoot()
+            } else {
+                showBanner("Root required to force-stop $packageName")
+            }
+        }
+    }
+
+    fun toggleSystemAppEnabled(pkg: String, enable: Boolean) {
+        viewModelScope.launch {
+            val res = RootSystemManager.setPackageEnabledRoot(pkg, enable)
+            if (res.success) {
+                showBanner(if (enable) "Enabled $pkg" else "Disabled $pkg")
+                refreshSystemAdminAndRoot()
+            } else {
+                showBanner("Root required to toggle system app (${res.output.take(40)})")
+            }
+        }
+    }
+
+    fun uninstallSystemApp(pkg: String) {
+        viewModelScope.launch {
+            val res = RootSystemManager.uninstallSystemAppRoot(pkg)
+            if (res.success) {
+                showBanner("Removed system app $pkg for user 0")
+                refreshSystemAdminAndRoot()
+            } else {
+                showBanner("Root required (or use ADB command copied below)")
+            }
+        }
+    }
+
+    fun restoreSystemApp(pkg: String) {
+        viewModelScope.launch {
+            val res = RootSystemManager.restoreSystemAppRoot(pkg)
+            if (res.success) {
+                showBanner("Restored $pkg")
+                refreshSystemAdminAndRoot()
+            } else {
+                showBanner("Could not restore $pkg: ${res.output.take(40)}")
+            }
         }
     }
 

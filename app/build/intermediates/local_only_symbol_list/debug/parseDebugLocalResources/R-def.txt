@@ -7,8 +7,12 @@ drawable ic_prism_fg
 drawable ic_prism_shield
 mipmap ic_launcher
 mipmap ic_launcher_round
+string accessibility_shorts_desc
 string app_name
+string device_admin_desc
 string tile_label
 string vpn_channel_desc
 string vpn_channel_name
 style Theme.PrismShield
+xml accessibility_shorts_config
+xml device_admin_policies

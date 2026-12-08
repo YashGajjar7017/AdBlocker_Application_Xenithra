@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.prismshield.adblocker.BlockEngineTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-07T18:11:55" hostname="yash-gajjar-Lenovo-E41-55" time="0.085">
+<testsuite name="com.prismshield.adblocker.BlockEngineTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-08T04:11:13" hostname="yash-gajjar-Lenovo-E41-55" time="0.188">
   <properties/>
-  <testcase name="youtube shorts blocked permanently while youtube videos respect toggle" classname="com.prismshield.adblocker.BlockEngineTest" time="0.065"/>
-  <testcase name="blocks built-in ads and subdomains, respects whitelist precedence" classname="com.prismshield.adblocker.BlockEngineTest" time="0.016"/>
-  <testcase name="aggressive mode blocks heuristic ad subdomains and brave URL patterns" classname="com.prismshield.adblocker.BlockEngineTest" time="0.002"/>
+  <testcase name="youtube shorts and youtube videos both respect their toggle states" classname="com.prismshield.adblocker.BlockEngineTest" time="0.156"/>
+  <testcase name="blocks built-in ads and subdomains, respects whitelist precedence" classname="com.prismshield.adblocker.BlockEngineTest" time="0.024"/>
+  <testcase name="aggressive mode blocks heuristic ad subdomains and brave URL patterns" classname="com.prismshield.adblocker.BlockEngineTest" time="0.005"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

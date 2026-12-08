@@ -3674,6 +3674,7 @@ string abc_searchview_description_voice
 string abc_shareactionprovider_share_with
 string abc_shareactionprovider_share_with_application
 string abc_toolbar_collapse_description
+string accessibility_shorts_desc
 string androidx_startup
 string app_name
 string appbar_scrolling_view_behavior
@@ -3698,6 +3699,7 @@ string close_drawer
 string close_sheet
 string default_error_message
 string default_popup_window_title
+string device_admin_desc
 string dropdown_menu
 string error_a11y_label
 string error_icon_content_description
@@ -5158,3 +5160,5 @@ styleable View android_theme android_focusable paddingEnd paddingStart theme
 styleable ViewBackgroundHelper android_background backgroundTint backgroundTintMode
 styleable ViewPager2 android_orientation
 styleable ViewStubCompat android_id android_layout android_inflatedId
+xml accessibility_shorts_config
+xml device_admin_policies

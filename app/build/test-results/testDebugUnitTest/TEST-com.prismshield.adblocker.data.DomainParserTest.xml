@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.prismshield.adblocker.data.DomainParserTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-07T18:11:55" hostname="yash-gajjar-Lenovo-E41-55" time="0.01">
+<testsuite name="com.prismshield.adblocker.data.DomainParserTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-08T04:11:14" hostname="yash-gajjar-Lenovo-E41-55" time="0.013">
   <properties/>
   <testcase name="normalizes urls, hosts entries, wildcards, and adblock rules" classname="com.prismshield.adblocker.data.DomainParserTest" time="0.008"/>
   <testcase name="bulk parse deduplicates, counts comments and invalid lines" classname="com.prismshield.adblocker.data.DomainParserTest" time="0.002"/>

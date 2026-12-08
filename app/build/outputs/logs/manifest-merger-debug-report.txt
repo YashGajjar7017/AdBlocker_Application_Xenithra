@@ -1,9 +1,9 @@
 -- Merging decision tree log ---
 manifest
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:2:1-85:12
-INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:2:1-85:12
-INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:2:1-85:12
-INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:2:1-85:12
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:2:1-105:12
+INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:2:1-105:12
+INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:2:1-105:12
+INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:2:1-105:12
 MERGED from [com.google.android.material:material:1.11.0] /home/yash-gajjar/.gradle/caches/transforms-3/c02651e70aaa3d8c15764d180fa62a2f/transformed/material-1.11.0/AndroidManifest.xml:17:1-24:12
 MERGED from [androidx.constraintlayout:constraintlayout:2.0.1] /home/yash-gajjar/.gradle/caches/transforms-3/c08593ad888d3b41ed89fbf78a695e29/transformed/constraintlayout-2.0.1/AndroidManifest.xml:2:1-11:12
 MERGED from [androidx.appcompat:appcompat-resources:1.6.1] /home/yash-gajjar/.gradle/caches/transforms-3/70f51b976e293b18917e0cb567302126/transformed/appcompat-resources-1.6.1/AndroidManifest.xml:17:1-22:12
@@ -112,21 +112,25 @@ uses-permission#android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
 ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:11:5-95
 	android:name
 		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:11:22-92
-queries
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:13:5-18:15
-intent#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:14:9-17:18
-action#android.intent.action.MAIN
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:15:13-65
+uses-permission#android.permission.SYSTEM_ALERT_WINDOW
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:12:5-78
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:15:21-62
-category#android.intent.category.LAUNCHER
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:16:13-73
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:12:22-75
+uses-permission#android.permission.PACKAGE_USAGE_STATS
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:13:5-15:47
+	tools:ignore
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:15:9-44
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:16:23-70
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:14:9-62
+uses-permission#android.permission.QUERY_ALL_PACKAGES
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:16:5-18:49
+	tools:ignore
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:18:9-46
+	android:name
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:17:9-61
 application
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:20:5-83:19
-INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:20:5-83:19
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:20:5-103:19
+INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:20:5-103:19
 MERGED from [com.google.android.material:material:1.11.0] /home/yash-gajjar/.gradle/caches/transforms-3/c02651e70aaa3d8c15764d180fa62a2f/transformed/material-1.11.0/AndroidManifest.xml:22:5-20
 MERGED from [com.google.android.material:material:1.11.0] /home/yash-gajjar/.gradle/caches/transforms-3/c02651e70aaa3d8c15764d180fa62a2f/transformed/material-1.11.0/AndroidManifest.xml:22:5-20
 MERGED from [androidx.constraintlayout:constraintlayout:2.0.1] /home/yash-gajjar/.gradle/caches/transforms-3/c08593ad888d3b41ed89fbf78a695e29/transformed/constraintlayout-2.0.1/AndroidManifest.xml:9:5-20
@@ -168,7 +172,7 @@ MERGED from [androidx.startup:startup-runtime:1.1.1] /home/yash-gajjar/.gradle/c
 	android:name
 		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:21:9-39
 activity#com.prismshield.adblocker.ui.MainActivity
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:31:9-48:20
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:31:9-41:20
 	android:launchMode
 		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:34:13-43
 	android:windowSoftInputMode
@@ -181,82 +185,118 @@ ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidM
 		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:32:13-44
 intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
 ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:37:13-40:29
-intent-filter#action:name:android.intent.action.VIEW+category:name:android.intent.category.BROWSABLE+category:name:android.intent.category.DEFAULT+data:scheme:http+data:scheme:https
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:41:13-47:29
-action#android.intent.action.VIEW
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:42:17-69
+action#android.intent.action.MAIN
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:38:17-69
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:42:25-66
-category#android.intent.category.DEFAULT
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:43:17-76
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:38:25-66
+category#android.intent.category.LAUNCHER
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:39:17-77
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:43:27-73
-category#android.intent.category.BROWSABLE
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:44:17-78
-	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:44:27-75
-data
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:45:17-47
-	android:scheme
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:45:23-44
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:39:27-74
 service#com.prismshield.adblocker.vpn.PrismVpnService
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:50:9-61:19
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:43:9-54:19
 	android:exported
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:52:13-36
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:45:13-36
 	android:permission
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:54:13-69
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:47:13-69
 	android:foregroundServiceType
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:53:13-55
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:46:13-55
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:51:13-48
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:44:13-48
 intent-filter#action:name:android.net.VpnService
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:55:13-57:29
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:48:13-50:29
 action#android.net.VpnService
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:56:17-65
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:49:17-65
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:56:25-62
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:49:25-62
 property#android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:58:13-60:61
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:51:13-53:61
 	android:value
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:60:17-58
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:53:17-58
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:59:17-76
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:52:17-76
 service#com.prismshield.adblocker.vpn.PrismTileService
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:63:9-72:19
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:56:9-65:19
 	android:label
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:67:13-47
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:60:13-47
 	android:exported
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:65:13-36
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:58:13-36
 	android:permission
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:68:13-77
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:61:13-77
 	android:icon
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:66:13-53
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:59:13-53
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:64:13-49
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:57:13-49
 intent-filter#action:name:android.service.quicksettings.action.QS_TILE
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:69:13-71:29
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:62:13-64:29
 action#android.service.quicksettings.action.QS_TILE
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:70:17-87
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:63:17-87
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:70:25-84
-receiver#com.prismshield.adblocker.vpn.BootReceiver
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:74:9-82:20
-	android:enabled
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:76:13-35
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:63:25-84
+service#com.prismshield.adblocker.vpn.PrismShortsAccessibilityService
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:67:9-78:19
+	android:label
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:70:13-53
 	android:exported
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:77:13-36
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:69:13-36
+	android:permission
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:71:13-79
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:75:13-45
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:68:13-64
+intent-filter#action:name:android.accessibilityservice.AccessibilityService
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:72:13-74:29
+action#android.accessibilityservice.AccessibilityService
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:73:17-92
+	android:name
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:73:25-89
+meta-data#android.accessibilityservice
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:75:13-77:71
+	android:resource
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:77:17-68
+	android:name
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:76:17-60
+receiver#com.prismshield.adblocker.vpn.PrismDeviceAdminReceiver
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:80:9-92:20
+	android:label
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:83:13-53
+	android:exported
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:82:13-36
+	android:permission
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:85:13-70
+	android:description
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:84:13-60
+	android:name
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:81:13-57
+meta-data#android.app.device_admin
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:86:13-88:65
+	android:resource
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:88:17-62
+	android:name
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:87:17-56
+intent-filter#action:name:android.app.action.DEVICE_ADMIN_ENABLED
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:89:13-91:29
+action#android.app.action.DEVICE_ADMIN_ENABLED
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:90:17-82
+	android:name
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:90:25-79
+receiver#com.prismshield.adblocker.vpn.BootReceiver
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:94:9-102:20
+	android:enabled
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:96:13-35
+	android:exported
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:97:13-36
+	android:name
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:95:13-45
 intent-filter#action:name:android.intent.action.BOOT_COMPLETED+action:name:android.intent.action.QUICKBOOT_POWERON
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:78:13-81:29
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:98:13-101:29
 action#android.intent.action.BOOT_COMPLETED
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:79:17-79
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:99:17-79
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:79:25-76
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:99:25-76
 action#android.intent.action.QUICKBOOT_POWERON
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:80:17-82
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:100:17-82
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:80:25-79
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:100:25-79
 uses-sdk
 INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
 INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml

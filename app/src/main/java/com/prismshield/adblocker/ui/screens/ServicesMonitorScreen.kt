@@ -83,7 +83,7 @@ fun ServicesMonitorScreen(
     var activeSubtab by remember(initialSubtab) { mutableIntStateOf(initialSubtab) } // 0 = Domains, 1 = Services, 2 = Logs
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Apple-style segmented pill: Domains | Services | Live Logs
+        // Apple-style segmented pill: Domains | Services | Logs | Profile
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -93,7 +93,7 @@ fun ServicesMonitorScreen(
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            listOf(0 to "Domains", 1 to "Services", 2 to "Live Logs").forEach { (idx, label) ->
+            listOf(0 to "Domains", 1 to "Services", 2 to "Logs", 3 to "Profile").forEach { (idx, label) ->
                 val active = activeSubtab == idx
                 Box(
                     modifier = Modifier
@@ -106,7 +106,7 @@ fun ServicesMonitorScreen(
                 ) {
                     Text(
                         text = label,
-                        fontSize = 12.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                         color = if (active) PrismColors.AccentBlue else PrismColors.TextSecondary
                     )
@@ -122,6 +122,8 @@ fun ServicesMonitorScreen(
             )
         } else if (activeSubtab == 2) {
             LogsScreen(viewModel = viewModel)
+        } else if (activeSubtab == 3) {
+            ToolboxScreen(viewModel = viewModel)
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
