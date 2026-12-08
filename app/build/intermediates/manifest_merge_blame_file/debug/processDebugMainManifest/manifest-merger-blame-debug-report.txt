@@ -39,248 +39,292 @@
 20-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:16:5-18:49
 20-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:17:9-61
 21
-22    <permission
-22-->[androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transforms-3/5ec00c4fb0e8e68829108255c8aaf5e7/transformed/core-1.12.0/AndroidManifest.xml:22:5-24:47
-23        android:name="com.prismshield.adblocker.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
-23-->[androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transforms-3/5ec00c4fb0e8e68829108255c8aaf5e7/transformed/core-1.12.0/AndroidManifest.xml:23:9-81
-24        android:protectionLevel="signature" />
-24-->[androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transforms-3/5ec00c4fb0e8e68829108255c8aaf5e7/transformed/core-1.12.0/AndroidManifest.xml:24:9-44
-25
-26    <uses-permission android:name="com.prismshield.adblocker.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
-26-->[androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transforms-3/5ec00c4fb0e8e68829108255c8aaf5e7/transformed/core-1.12.0/AndroidManifest.xml:26:5-97
-26-->[androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transforms-3/5ec00c4fb0e8e68829108255c8aaf5e7/transformed/core-1.12.0/AndroidManifest.xml:26:22-94
-27
-28    <application
-28-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:20:5-103:19
-29        android:name="com.prismshield.adblocker.PrismShieldApp"
-29-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:21:9-39
-30        android:allowBackup="true"
-30-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:22:9-35
-31        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
-31-->[androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transforms-3/5ec00c4fb0e8e68829108255c8aaf5e7/transformed/core-1.12.0/AndroidManifest.xml:28:18-86
-32        android:debuggable="true"
-33        android:extractNativeLibs="false"
-34        android:icon="@mipmap/ic_launcher"
-34-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:23:9-43
-35        android:label="@string/app_name"
-35-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:25:9-41
-36        android:roundIcon="@mipmap/ic_launcher_round"
-36-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:24:9-54
-37        android:supportsRtl="true"
-37-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:26:9-35
-38        android:theme="@style/Theme.PrismShield"
-38-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:27:9-49
-39        android:usesCleartextTraffic="true" >
-39-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:28:9-44
-40        <activity
-40-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:31:9-41:20
-41            android:name="com.prismshield.adblocker.ui.MainActivity"
-41-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:32:13-44
-42            android:exported="true"
-42-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:33:13-36
-43            android:launchMode="singleTop"
-43-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:34:13-43
-44            android:theme="@style/Theme.PrismShield"
-44-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:36:13-53
-45            android:windowSoftInputMode="adjustResize" >
-45-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:35:13-55
-46            <intent-filter>
-46-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:37:13-40:29
-47                <action android:name="android.intent.action.MAIN" />
-47-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:38:17-69
-47-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:38:25-66
-48
-49                <category android:name="android.intent.category.LAUNCHER" />
-49-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:39:17-77
-49-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:39:27-74
-50            </intent-filter>
-51        </activity>
-52
-53        <service
-53-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:43:9-54:19
-54            android:name="com.prismshield.adblocker.vpn.PrismVpnService"
-54-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:44:13-48
-55            android:exported="true"
-55-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:45:13-36
-56            android:foregroundServiceType="specialUse"
-56-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:46:13-55
-57            android:permission="android.permission.BIND_VPN_SERVICE" >
-57-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:47:13-69
-58            <intent-filter>
-58-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:48:13-50:29
-59                <action android:name="android.net.VpnService" />
-59-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:49:17-65
-59-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:49:25-62
-60            </intent-filter>
-61
-62            <property
-62-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:51:13-53:61
-63                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-63-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:52:17-76
-64                android:value="local_dns_ad_blocking_vpn" />
-64-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:53:17-58
-65        </service>
-66        <service
-66-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:56:9-65:19
-67            android:name="com.prismshield.adblocker.vpn.PrismTileService"
-67-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:57:13-49
+22    <queries>
+22-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:20:5-23:15
+23        <package android:name="moe.shizuku.privileged.api" />
+23-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:21:9-62
+23-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:21:18-59
+24        <package android:name="com.termux" />
+24-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:22:9-46
+24-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:22:18-43
+25    </queries>
+26
+27    <permission
+27-->[androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transforms-3/5ec00c4fb0e8e68829108255c8aaf5e7/transformed/core-1.12.0/AndroidManifest.xml:22:5-24:47
+28        android:name="com.prismshield.adblocker.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+28-->[androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transforms-3/5ec00c4fb0e8e68829108255c8aaf5e7/transformed/core-1.12.0/AndroidManifest.xml:23:9-81
+29        android:protectionLevel="signature" />
+29-->[androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transforms-3/5ec00c4fb0e8e68829108255c8aaf5e7/transformed/core-1.12.0/AndroidManifest.xml:24:9-44
+30
+31    <uses-permission android:name="com.prismshield.adblocker.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+31-->[androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transforms-3/5ec00c4fb0e8e68829108255c8aaf5e7/transformed/core-1.12.0/AndroidManifest.xml:26:5-97
+31-->[androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transforms-3/5ec00c4fb0e8e68829108255c8aaf5e7/transformed/core-1.12.0/AndroidManifest.xml:26:22-94
+32    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
+32-->[dev.rikka.shizuku:provider:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/d173f9cc71fa4fd6427c0b763cacfe60/transformed/provider-13.1.5/AndroidManifest.xml:8:5-78
+32-->[dev.rikka.shizuku:provider:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/d173f9cc71fa4fd6427c0b763cacfe60/transformed/provider-13.1.5/AndroidManifest.xml:8:22-75
+33
+34    <application
+34-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:25:5-122:19
+35        android:name="com.prismshield.adblocker.PrismShieldApp"
+35-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:26:9-39
+36        android:allowBackup="true"
+36-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:27:9-35
+37        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+37-->[androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transforms-3/5ec00c4fb0e8e68829108255c8aaf5e7/transformed/core-1.12.0/AndroidManifest.xml:28:18-86
+38        android:debuggable="true"
+39        android:extractNativeLibs="false"
+40        android:icon="@mipmap/ic_launcher"
+40-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:28:9-43
+41        android:label="@string/app_name"
+41-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:30:9-41
+42        android:roundIcon="@mipmap/ic_launcher_round"
+42-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:29:9-54
+43        android:supportsRtl="true"
+43-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:31:9-35
+44        android:theme="@style/Theme.PrismShield"
+44-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:32:9-49
+45        android:usesCleartextTraffic="true" >
+45-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:33:9-44
+46        <activity
+46-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:36:9-46:20
+47            android:name="com.prismshield.adblocker.ui.MainActivity"
+47-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:37:13-44
+48            android:exported="true"
+48-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:38:13-36
+49            android:launchMode="singleTop"
+49-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:39:13-43
+50            android:theme="@style/Theme.PrismShield"
+50-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:41:13-53
+51            android:windowSoftInputMode="adjustResize" >
+51-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:40:13-55
+52            <intent-filter>
+52-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:42:13-45:29
+53                <action android:name="android.intent.action.MAIN" />
+53-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:43:17-69
+53-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:43:25-66
+54
+55                <category android:name="android.intent.category.LAUNCHER" />
+55-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:44:17-77
+55-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:44:27-74
+56            </intent-filter>
+57        </activity>
+58        <activity
+58-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:48:9-52:73
+59            android:name="com.prismshield.adblocker.ui.CrashReportActivity"
+59-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:49:13-51
+60            android:exported="false"
+60-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:50:13-37
+61            android:process=":crash"
+61-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:51:13-37
+62            android:theme="@android:style/Theme.Material.NoActionBar" />
+62-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:52:13-70
+63
+64        <provider
+65            android:name="rikka.shizuku.ShizukuProvider"
+65-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:55:13-57
+66            android:authorities="com.prismshield.adblocker.shizuku"
+66-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:56:13-59
+67            android:enabled="true"
+67-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:57:13-35
 68            android:exported="true"
 68-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:58:13-36
-69            android:icon="@drawable/ic_prism_shield"
-69-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:59:13-53
-70            android:label="@string/tile_label"
-70-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:60:13-47
-71            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" >
-71-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:61:13-77
-72            <intent-filter>
-72-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:62:13-64:29
-73                <action android:name="android.service.quicksettings.action.QS_TILE" />
-73-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:63:17-87
-73-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:63:25-84
-74            </intent-filter>
-75        </service>
-76        <service
-76-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:67:9-78:19
-77            android:name="com.prismshield.adblocker.vpn.PrismShortsAccessibilityService"
-77-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:68:13-64
-78            android:exported="true"
-78-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:69:13-36
-79            android:label="PrismShield Shorts Guard"
-79-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:70:13-53
-80            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" >
-80-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:71:13-79
-81            <intent-filter>
-81-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:72:13-74:29
-82                <action android:name="android.accessibilityservice.AccessibilityService" />
-82-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:73:17-92
-82-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:73:25-89
-83            </intent-filter>
-84
-85            <meta-data
-85-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:75:13-77:71
-86                android:name="android.accessibilityservice"
-86-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:76:17-60
-87                android:resource="@xml/accessibility_shorts_config" />
-87-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:77:17-68
-88        </service>
-89
-90        <receiver
-90-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:80:9-92:20
-91            android:name="com.prismshield.adblocker.vpn.PrismDeviceAdminReceiver"
-91-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:81:13-57
-92            android:description="@string/device_admin_desc"
-92-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:84:13-60
-93            android:exported="true"
-93-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:82:13-36
-94            android:label="PrismShield Device Admin"
-94-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:83:13-53
-95            android:permission="android.permission.BIND_DEVICE_ADMIN" >
-95-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:85:13-70
-96            <meta-data
-96-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:86:13-88:65
-97                android:name="android.app.device_admin"
-97-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:87:17-56
-98                android:resource="@xml/device_admin_policies" />
-98-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:88:17-62
-99
+69            android:multiprocess="false"
+69-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:59:13-41
+70            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+70-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:60:13-79
+71
+72        <service
+72-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:62:9-73:19
+73            android:name="com.prismshield.adblocker.vpn.PrismVpnService"
+73-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:63:13-48
+74            android:exported="true"
+74-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:64:13-36
+75            android:foregroundServiceType="specialUse"
+75-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:65:13-55
+76            android:permission="android.permission.BIND_VPN_SERVICE" >
+76-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:66:13-69
+77            <intent-filter>
+77-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:67:13-69:29
+78                <action android:name="android.net.VpnService" />
+78-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:68:17-65
+78-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:68:25-62
+79            </intent-filter>
+80
+81            <property
+81-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:70:13-72:61
+82                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+82-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:71:17-76
+83                android:value="local_dns_ad_blocking_vpn" />
+83-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:72:17-58
+84        </service>
+85        <service
+85-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:75:9-84:19
+86            android:name="com.prismshield.adblocker.vpn.PrismTileService"
+86-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:76:13-49
+87            android:exported="true"
+87-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:77:13-36
+88            android:icon="@drawable/ic_prism_shield"
+88-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:78:13-53
+89            android:label="@string/tile_label"
+89-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:79:13-47
+90            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" >
+90-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:80:13-77
+91            <intent-filter>
+91-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:81:13-83:29
+92                <action android:name="android.service.quicksettings.action.QS_TILE" />
+92-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:82:17-87
+92-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:82:25-84
+93            </intent-filter>
+94        </service>
+95        <service
+95-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:86:9-97:19
+96            android:name="com.prismshield.adblocker.vpn.PrismShortsAccessibilityService"
+96-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:87:13-64
+97            android:exported="true"
+97-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:88:13-36
+98            android:label="PrismShield Shorts Guard"
+98-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:89:13-53
+99            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" >
+99-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:90:13-79
 100            <intent-filter>
-100-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:89:13-91:29
-101                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
-101-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:90:17-82
-101-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:90:25-79
+100-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:91:13-93:29
+101                <action android:name="android.accessibilityservice.AccessibilityService" />
+101-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:92:17-92
+101-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:92:25-89
 102            </intent-filter>
-103        </receiver>
-104        <receiver
-104-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:94:9-102:20
-105            android:name="com.prismshield.adblocker.vpn.BootReceiver"
-105-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:95:13-45
-106            android:enabled="true"
-106-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:96:13-35
-107            android:exported="true" >
-107-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:97:13-36
-108            <intent-filter>
-108-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:98:13-101:29
-109                <action android:name="android.intent.action.BOOT_COMPLETED" />
-109-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:99:17-79
-109-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:99:25-76
-110                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
-110-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:100:17-82
-110-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:100:25-79
-111            </intent-filter>
-112        </receiver>
-113
-114        <activity
-114-->[androidx.compose.ui:ui-tooling-android:1.6.6] /home/yash-gajjar/.gradle/caches/transforms-3/727fb4fcbfe8e32dceb15dbc1386f558/transformed/ui-tooling-release/AndroidManifest.xml:23:9-25:39
-115            android:name="androidx.compose.ui.tooling.PreviewActivity"
-115-->[androidx.compose.ui:ui-tooling-android:1.6.6] /home/yash-gajjar/.gradle/caches/transforms-3/727fb4fcbfe8e32dceb15dbc1386f558/transformed/ui-tooling-release/AndroidManifest.xml:24:13-71
-116            android:exported="true" />
-116-->[androidx.compose.ui:ui-tooling-android:1.6.6] /home/yash-gajjar/.gradle/caches/transforms-3/727fb4fcbfe8e32dceb15dbc1386f558/transformed/ui-tooling-release/AndroidManifest.xml:25:13-36
-117
-118        <provider
-118-->[androidx.emoji2:emoji2:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/9b70a44c3b22155f62054b32dd3df62e/transformed/emoji2-1.3.0/AndroidManifest.xml:24:9-32:20
-119            android:name="androidx.startup.InitializationProvider"
-119-->[androidx.emoji2:emoji2:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/9b70a44c3b22155f62054b32dd3df62e/transformed/emoji2-1.3.0/AndroidManifest.xml:25:13-67
-120            android:authorities="com.prismshield.adblocker.androidx-startup"
-120-->[androidx.emoji2:emoji2:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/9b70a44c3b22155f62054b32dd3df62e/transformed/emoji2-1.3.0/AndroidManifest.xml:26:13-68
-121            android:exported="false" >
-121-->[androidx.emoji2:emoji2:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/9b70a44c3b22155f62054b32dd3df62e/transformed/emoji2-1.3.0/AndroidManifest.xml:27:13-37
-122            <meta-data
-122-->[androidx.emoji2:emoji2:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/9b70a44c3b22155f62054b32dd3df62e/transformed/emoji2-1.3.0/AndroidManifest.xml:29:13-31:52
-123                android:name="androidx.emoji2.text.EmojiCompatInitializer"
-123-->[androidx.emoji2:emoji2:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/9b70a44c3b22155f62054b32dd3df62e/transformed/emoji2-1.3.0/AndroidManifest.xml:30:17-75
-124                android:value="androidx.startup" />
-124-->[androidx.emoji2:emoji2:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/9b70a44c3b22155f62054b32dd3df62e/transformed/emoji2-1.3.0/AndroidManifest.xml:31:17-49
-125            <meta-data
-125-->[androidx.lifecycle:lifecycle-process:2.7.0] /home/yash-gajjar/.gradle/caches/transforms-3/e7960207eaa95795954f5e1c3e0d995f/transformed/lifecycle-process-2.7.0/AndroidManifest.xml:29:13-31:52
-126                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
-126-->[androidx.lifecycle:lifecycle-process:2.7.0] /home/yash-gajjar/.gradle/caches/transforms-3/e7960207eaa95795954f5e1c3e0d995f/transformed/lifecycle-process-2.7.0/AndroidManifest.xml:30:17-78
-127                android:value="androidx.startup" />
-127-->[androidx.lifecycle:lifecycle-process:2.7.0] /home/yash-gajjar/.gradle/caches/transforms-3/e7960207eaa95795954f5e1c3e0d995f/transformed/lifecycle-process-2.7.0/AndroidManifest.xml:31:17-49
-128            <meta-data
-128-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:29:13-31:52
-129                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
-129-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:30:17-85
-130                android:value="androidx.startup" />
-130-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:31:17-49
-131        </provider>
+103
+104            <meta-data
+104-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:94:13-96:71
+105                android:name="android.accessibilityservice"
+105-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:95:17-60
+106                android:resource="@xml/accessibility_shorts_config" />
+106-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:96:17-68
+107        </service>
+108
+109        <receiver
+109-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:99:9-111:20
+110            android:name="com.prismshield.adblocker.vpn.PrismDeviceAdminReceiver"
+110-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:100:13-57
+111            android:description="@string/device_admin_desc"
+111-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:103:13-60
+112            android:exported="true"
+112-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:101:13-36
+113            android:label="PrismShield Device Admin"
+113-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:102:13-53
+114            android:permission="android.permission.BIND_DEVICE_ADMIN" >
+114-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:104:13-70
+115            <meta-data
+115-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:105:13-107:65
+116                android:name="android.app.device_admin"
+116-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:106:17-56
+117                android:resource="@xml/device_admin_policies" />
+117-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:107:17-62
+118
+119            <intent-filter>
+119-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:108:13-110:29
+120                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+120-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:109:17-82
+120-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:109:25-79
+121            </intent-filter>
+122        </receiver>
+123        <receiver
+123-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:113:9-121:20
+124            android:name="com.prismshield.adblocker.vpn.BootReceiver"
+124-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:114:13-45
+125            android:enabled="true"
+125-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:115:13-35
+126            android:exported="true" >
+126-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:116:13-36
+127            <intent-filter>
+127-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:117:13-120:29
+128                <action android:name="android.intent.action.BOOT_COMPLETED" />
+128-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:118:17-79
+128-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:118:25-76
+129                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+129-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:119:17-82
+129-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:119:25-79
+130            </intent-filter>
+131        </receiver>
 132
-133        <receiver
-133-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:34:9-52:20
-134            android:name="androidx.profileinstaller.ProfileInstallReceiver"
-134-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:35:13-76
-135            android:directBootAware="false"
-135-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:36:13-44
-136            android:enabled="true"
-136-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:37:13-35
-137            android:exported="true"
-137-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:38:13-36
-138            android:permission="android.permission.DUMP" >
-138-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:39:13-57
-139            <intent-filter>
-139-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:40:13-42:29
-140                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
-140-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:41:17-91
-140-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:41:25-88
-141            </intent-filter>
-142            <intent-filter>
-142-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:43:13-45:29
-143                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
-143-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:44:17-85
-143-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:44:25-82
-144            </intent-filter>
-145            <intent-filter>
-145-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:46:13-48:29
-146                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
-146-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:47:17-88
-146-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:47:25-85
-147            </intent-filter>
-148            <intent-filter>
-148-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:49:13-51:29
-149                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
-149-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:50:17-95
-149-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:50:25-92
-150            </intent-filter>
-151        </receiver>
-152    </application>
-153
-154</manifest>
+133        <activity
+133-->[androidx.compose.ui:ui-tooling-android:1.6.6] /home/yash-gajjar/.gradle/caches/transforms-3/727fb4fcbfe8e32dceb15dbc1386f558/transformed/ui-tooling-release/AndroidManifest.xml:23:9-25:39
+134            android:name="androidx.compose.ui.tooling.PreviewActivity"
+134-->[androidx.compose.ui:ui-tooling-android:1.6.6] /home/yash-gajjar/.gradle/caches/transforms-3/727fb4fcbfe8e32dceb15dbc1386f558/transformed/ui-tooling-release/AndroidManifest.xml:24:13-71
+135            android:exported="true" />
+135-->[androidx.compose.ui:ui-tooling-android:1.6.6] /home/yash-gajjar/.gradle/caches/transforms-3/727fb4fcbfe8e32dceb15dbc1386f558/transformed/ui-tooling-release/AndroidManifest.xml:25:13-36
+136
+137        <provider
+137-->[androidx.emoji2:emoji2:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/9b70a44c3b22155f62054b32dd3df62e/transformed/emoji2-1.3.0/AndroidManifest.xml:24:9-32:20
+138            android:name="androidx.startup.InitializationProvider"
+138-->[androidx.emoji2:emoji2:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/9b70a44c3b22155f62054b32dd3df62e/transformed/emoji2-1.3.0/AndroidManifest.xml:25:13-67
+139            android:authorities="com.prismshield.adblocker.androidx-startup"
+139-->[androidx.emoji2:emoji2:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/9b70a44c3b22155f62054b32dd3df62e/transformed/emoji2-1.3.0/AndroidManifest.xml:26:13-68
+140            android:exported="false" >
+140-->[androidx.emoji2:emoji2:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/9b70a44c3b22155f62054b32dd3df62e/transformed/emoji2-1.3.0/AndroidManifest.xml:27:13-37
+141            <meta-data
+141-->[androidx.emoji2:emoji2:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/9b70a44c3b22155f62054b32dd3df62e/transformed/emoji2-1.3.0/AndroidManifest.xml:29:13-31:52
+142                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+142-->[androidx.emoji2:emoji2:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/9b70a44c3b22155f62054b32dd3df62e/transformed/emoji2-1.3.0/AndroidManifest.xml:30:17-75
+143                android:value="androidx.startup" />
+143-->[androidx.emoji2:emoji2:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/9b70a44c3b22155f62054b32dd3df62e/transformed/emoji2-1.3.0/AndroidManifest.xml:31:17-49
+144            <meta-data
+144-->[androidx.lifecycle:lifecycle-process:2.7.0] /home/yash-gajjar/.gradle/caches/transforms-3/e7960207eaa95795954f5e1c3e0d995f/transformed/lifecycle-process-2.7.0/AndroidManifest.xml:29:13-31:52
+145                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+145-->[androidx.lifecycle:lifecycle-process:2.7.0] /home/yash-gajjar/.gradle/caches/transforms-3/e7960207eaa95795954f5e1c3e0d995f/transformed/lifecycle-process-2.7.0/AndroidManifest.xml:30:17-78
+146                android:value="androidx.startup" />
+146-->[androidx.lifecycle:lifecycle-process:2.7.0] /home/yash-gajjar/.gradle/caches/transforms-3/e7960207eaa95795954f5e1c3e0d995f/transformed/lifecycle-process-2.7.0/AndroidManifest.xml:31:17-49
+147            <meta-data
+147-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:29:13-31:52
+148                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+148-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:30:17-85
+149                android:value="androidx.startup" />
+149-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:31:17-49
+150        </provider>
+151
+152        <meta-data
+152-->[dev.rikka.shizuku:provider:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/d173f9cc71fa4fd6427c0b763cacfe60/transformed/provider-13.1.5/AndroidManifest.xml:11:9-13:36
+153            android:name="moe.shizuku.client.V3_SUPPORT"
+153-->[dev.rikka.shizuku:provider:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/d173f9cc71fa4fd6427c0b763cacfe60/transformed/provider-13.1.5/AndroidManifest.xml:12:13-57
+154            android:value="true" />
+154-->[dev.rikka.shizuku:provider:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/d173f9cc71fa4fd6427c0b763cacfe60/transformed/provider-13.1.5/AndroidManifest.xml:13:13-33
+155
+156        <receiver
+156-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:34:9-52:20
+157            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+157-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:35:13-76
+158            android:directBootAware="false"
+158-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:36:13-44
+159            android:enabled="true"
+159-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:37:13-35
+160            android:exported="true"
+160-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:38:13-36
+161            android:permission="android.permission.DUMP" >
+161-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:39:13-57
+162            <intent-filter>
+162-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:40:13-42:29
+163                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+163-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:41:17-91
+163-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:41:25-88
+164            </intent-filter>
+165            <intent-filter>
+165-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:43:13-45:29
+166                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+166-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:44:17-85
+166-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:44:25-82
+167            </intent-filter>
+168            <intent-filter>
+168-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:46:13-48:29
+169                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+169-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:47:17-88
+169-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:47:25-85
+170            </intent-filter>
+171            <intent-filter>
+171-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:49:13-51:29
+172                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+172-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:50:17-95
+172-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:50:25-92
+173            </intent-filter>
+174        </receiver>
+175    </application>
+176
+177</manifest>

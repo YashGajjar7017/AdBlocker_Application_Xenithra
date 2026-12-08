@@ -164,11 +164,10 @@ fun BlackholeLockOverlay(
         }
     }
 
-    val effectiveLockUntil = if (isTestMode) {
-        remember(replayKey) { System.currentTimeMillis() + breakMinutes * 60_000L }
-    } else {
-        lockUntilMs
+    val testLockTargetMs = remember(replayKey, breakMinutes) {
+        System.currentTimeMillis() + breakMinutes * 60_000L
     }
+    val effectiveLockUntil = if (isTestMode) testLockTargetMs else lockUntilMs
     val remainingSec = ((effectiveLockUntil - nowMs) / 1000L).coerceAtLeast(0L)
     val mins = remainingSec / 60L
     val secs = remainingSec % 60L

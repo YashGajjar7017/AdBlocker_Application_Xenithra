@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.PowerManager
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,7 +32,8 @@ class PreferencesRepository(context: Context) {
     private val appContext = context.applicationContext
     private val prefs: SharedPreferences =
         appContext.getSharedPreferences("prism_shield_prefs", Context.MODE_PRIVATE)
-    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val ioExceptionHandler = CoroutineExceptionHandler { _, _ -> }
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + ioExceptionHandler)
 
     val blockEngine = BlockEngine()
     val powerTelemetry = PowerTelemetryHelper(appContext)
@@ -194,102 +196,108 @@ class PreferencesRepository(context: Context) {
     }
 
     fun refreshPhoneScreenTimeNow() {
-        val snap = ScreenTimeMonitor.queryTotalPhoneScreenTime(appContext)
-        _phoneScreenTimeSnapshot.value = snap
-        if (snap.hasUsagePermission) {
-            val raw = snap.totalPhoneSecondsToday.toInt()
-            if (raw < _screenTimeBaselineSeconds.value) {
-                // Midnight rollover
-                _screenTimeBaselineSeconds.value = 0
-                prefs.edit().putInt(KEY_SCREEN_TIME_BASELINE_SEC, 0).apply()
+        try {
+            val snap = ScreenTimeMonitor.queryTotalPhoneScreenTime(appContext)
+            _phoneScreenTimeSnapshot.value = snap
+            if (snap.hasUsagePermission) {
+                val raw = snap.totalPhoneSecondsToday.toInt()
+                if (raw < _screenTimeBaselineSeconds.value) {
+                    // Midnight rollover
+                    _screenTimeBaselineSeconds.value = 0
+                    prefs.edit().putInt(KEY_SCREEN_TIME_BASELINE_SEC, 0).apply()
+                }
+                val eval = ScreenTimeMonitor.evaluateScreenTimeProgress(
+                    rawTotalTodaySeconds = raw,
+                    baselineSeconds = _screenTimeBaselineSeconds.value,
+                    limitMinutes = _screenTimeLimitMinutes.value,
+                    bypassUntilMs = _screenTimeBypassUntilMs.value,
+                    nowMs = System.currentTimeMillis()
+                )
+                _screenTimeUsedSeconds.value = eval.effectiveUsedSeconds
             }
-            val eval = ScreenTimeMonitor.evaluateScreenTimeProgress(
-                rawTotalTodaySeconds = raw,
-                baselineSeconds = _screenTimeBaselineSeconds.value,
-                limitMinutes = _screenTimeLimitMinutes.value,
-                bypassUntilMs = _screenTimeBypassUntilMs.value,
-                nowMs = System.currentTimeMillis()
-            )
-            _screenTimeUsedSeconds.value = eval.effectiveUsedSeconds
+        } catch (_: Throwable) {
         }
     }
 
     private fun startScreenTimeTicker() {
         ioScope.launch {
-            val pm = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            val pm = runCatching { appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager }.getOrNull()
             var tickCount = 0
             refreshPhoneScreenTimeNow()
             while (isActive) {
                 delay(1000L)
-                tickCount++
-                val now = System.currentTimeMillis()
-                if (tickCount % 5 == 0) {
-                    refreshPhoneScreenTimeNow()
-                }
-                val lockUntil = _screenTimeLockUntilMs.value
-                if (lockUntil > 0L) {
-                    if (now >= lockUntil) {
-                        val rawNow = if (_phoneScreenTimeSnapshot.value.hasUsagePermission) {
-                            _phoneScreenTimeSnapshot.value.totalPhoneSecondsToday.toInt()
-                        } else 0
-                        _screenTimeLockUntilMs.value = 0L
-                        _screenTimeBaselineSeconds.value = rawNow
-                        _screenTimeUsedSeconds.value = 0
-                        prefs.edit()
-                            .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, 0L)
-                            .putInt(KEY_SCREEN_TIME_BASELINE_SEC, rawNow)
-                            .putInt(KEY_SCREEN_TIME_USED_SEC, 0)
-                            .apply()
-                        recordJournalSystemEvent("Screen Time Break Finished", "Phone unlocked after break")
+                try {
+                    tickCount++
+                    val now = System.currentTimeMillis()
+                    if (tickCount % 5 == 0) {
+                        refreshPhoneScreenTimeNow()
                     }
-                    continue
-                }
-
-                if (_screenTimeEnabled.value && (pm?.isInteractive != false)) {
-                    val snap = _phoneScreenTimeSnapshot.value
-                    val rawUsed = if (snap.hasUsagePermission) {
-                        snap.totalPhoneSecondsToday.toInt()
-                    } else {
-                        _screenTimeBaselineSeconds.value + _screenTimeUsedSeconds.value + 1
+                    val lockUntil = _screenTimeLockUntilMs.value
+                    if (lockUntil > 0L) {
+                        if (now >= lockUntil) {
+                            val rawNow = if (_phoneScreenTimeSnapshot.value.hasUsagePermission) {
+                                _phoneScreenTimeSnapshot.value.totalPhoneSecondsToday.toInt()
+                            } else 0
+                            _screenTimeLockUntilMs.value = 0L
+                            _screenTimeBaselineSeconds.value = rawNow
+                            _screenTimeUsedSeconds.value = 0
+                            prefs.edit()
+                                .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, 0L)
+                                .putInt(KEY_SCREEN_TIME_BASELINE_SEC, rawNow)
+                                .putInt(KEY_SCREEN_TIME_USED_SEC, 0)
+                                .apply()
+                            recordJournalSystemEvent("Screen Time Break Finished", "Phone unlocked after break")
+                        }
+                        continue
                     }
 
-                    val eval = ScreenTimeMonitor.evaluateScreenTimeProgress(
-                        rawTotalTodaySeconds = rawUsed,
-                        baselineSeconds = _screenTimeBaselineSeconds.value,
-                        limitMinutes = _screenTimeLimitMinutes.value,
-                        bypassUntilMs = _screenTimeBypassUntilMs.value,
-                        nowMs = now
-                    )
+                    if (_screenTimeEnabled.value && (pm?.isInteractive != false)) {
+                        val snap = _phoneScreenTimeSnapshot.value
+                        val rawUsed = if (snap.hasUsagePermission) {
+                            snap.totalPhoneSecondsToday.toInt()
+                        } else {
+                            _screenTimeBaselineSeconds.value + _screenTimeUsedSeconds.value + 1
+                        }
 
-                    _screenTimeUsedSeconds.value = eval.effectiveUsedSeconds
-                    if (eval.effectiveUsedSeconds % 5 == 0) {
-                        prefs.edit().putInt(KEY_SCREEN_TIME_USED_SEC, eval.effectiveUsedSeconds).apply()
-                    }
-
-                    if (eval.isLimitReached) {
-                        val breakMs = _screenTimeBreakMinutes.value.coerceAtLeast(1) * 60_000L
-                        val targetUntil = now + breakMs
-                        _screenTimeLockUntilMs.value = targetUntil
-                        prefs.edit()
-                            .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, targetUntil)
-                            .putInt(KEY_SCREEN_TIME_USED_SEC, eval.effectiveUsedSeconds)
-                            .apply()
-                        recordJournalSystemEvent(
-                            "Screen Time Limit Reached",
-                            "Blackhole lock started for ${_screenTimeBreakMinutes.value} min"
+                        val eval = ScreenTimeMonitor.evaluateScreenTimeProgress(
+                            rawTotalTodaySeconds = rawUsed,
+                            baselineSeconds = _screenTimeBaselineSeconds.value,
+                            limitMinutes = _screenTimeLimitMinutes.value,
+                            bypassUntilMs = _screenTimeBypassUntilMs.value,
+                            nowMs = now
                         )
 
-                        // Minimize active background app to Home, then launch Blackhole Lock screen
-                        ScreenTimeMonitor.minimizeCurrentAppToHome(appContext)
-                        delay(280L)
-                        runCatching {
-                            val lockIntent = Intent(appContext, com.prismshield.adblocker.ui.MainActivity::class.java).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                                putExtra(EXTRA_SCREEN_TIME_LOCK_TRIGGERED, true)
+                        _screenTimeUsedSeconds.value = eval.effectiveUsedSeconds
+                        if (eval.effectiveUsedSeconds % 5 == 0) {
+                            prefs.edit().putInt(KEY_SCREEN_TIME_USED_SEC, eval.effectiveUsedSeconds).apply()
+                        }
+
+                        if (eval.isLimitReached) {
+                            val breakMs = _screenTimeBreakMinutes.value.coerceIn(1, 240) * 60_000L
+                            val targetUntil = now + breakMs
+                            _screenTimeLockUntilMs.value = targetUntil
+                            prefs.edit()
+                                .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, targetUntil)
+                                .putInt(KEY_SCREEN_TIME_USED_SEC, eval.effectiveUsedSeconds)
+                                .apply()
+                            recordJournalSystemEvent(
+                                "Screen Time Limit Reached",
+                                "Blackhole lock started for ${_screenTimeBreakMinutes.value} min"
+                            )
+
+                            // Minimize active background app to Home, then launch Blackhole Lock screen
+                            ScreenTimeMonitor.minimizeCurrentAppToHome(appContext)
+                            delay(280L)
+                            runCatching {
+                                val lockIntent = Intent(appContext, com.prismshield.adblocker.ui.MainActivity::class.java).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                    putExtra(EXTRA_SCREEN_TIME_LOCK_TRIGGERED, true)
+                                }
+                                appContext.startActivity(lockIntent)
                             }
-                            appContext.startActivity(lockIntent)
                         }
                     }
+                } catch (_: Throwable) {
                 }
             }
         }

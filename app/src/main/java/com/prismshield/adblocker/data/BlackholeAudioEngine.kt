@@ -109,11 +109,13 @@ class BlackholeAudioEngine {
 
         var track: AudioTrack? = null
         try {
-            val minBuf = AudioTrack.getMinBufferSize(
+            val minHardwareBuf = AudioTrack.getMinBufferSize(
                 sampleRate,
                 AudioFormat.CHANNEL_OUT_MONO,
                 AudioFormat.ENCODING_PCM_16BIT
-            ).coerceAtLeast(pcm.size * 2)
+            )
+            if (minHardwareBuf <= 0) return
+            val minBuf = minHardwareBuf.coerceAtLeast(pcm.size * 2)
 
             track = AudioTrack.Builder()
                 .setAudioAttributes(
@@ -133,13 +135,17 @@ class BlackholeAudioEngine {
                 .setTransferMode(AudioTrack.MODE_STATIC)
                 .build()
 
-            track.write(pcm, 0, pcm.size)
-            track.play()
-            Thread.sleep(durationMs.toLong() + 40L)
-        } catch (_: Exception) {
+            if (track.state == AudioTrack.STATE_INITIALIZED) {
+                track.write(pcm, 0, pcm.size)
+                track.play()
+                Thread.sleep(durationMs.toLong() + 40L)
+            }
+        } catch (_: Throwable) {
         } finally {
             runCatching {
-                track?.stop()
+                if (track?.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                    track.stop()
+                }
                 track?.release()
             }
         }

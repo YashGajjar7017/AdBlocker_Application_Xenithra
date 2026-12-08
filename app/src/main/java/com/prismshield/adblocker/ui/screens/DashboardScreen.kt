@@ -2,9 +2,6 @@ package com.prismshield.adblocker.ui.screens
 
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -105,9 +102,7 @@ fun DashboardScreen(
     } else 0f
 
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .animateContentSize(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

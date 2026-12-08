@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<incidents format="6" by="lint 8.3.2" type="partial_results">
+    <map id="UnsafeIntentLaunch">
+            <map id="unprotected">
+                <entry
+                    name="com.prismshield.adblocker.ui.MainActivity"
+                    boolean="true"/>
+                <entry
+                    name="com.prismshield.adblocker.vpn.BootReceiver"
+                    boolean="true"/>
+            </map>
+    </map>
+    <map id="UnsafeImplicitIntentLaunch">
+            <map id="actionsSent">
+                    <map id="android.settings.action.MANAGE_OVERLAY_PERMISSION (used to start an activity)">
+                        <location id="0"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/ui/screens/ScreenTimeScreen.kt"
+                            line="245"
+                            column="38"
+                            startOffset="11459"
+                            endLine="248"
+                            endColumn="26"
+                            endOffset="11635"/>
+                    </map>
+                    <map id="android.settings.ACCESSIBILITY_SETTINGS (used to start an activity)">
+                        <location id="0"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/ui/screens/DashboardScreen.kt"
+                            line="391"
+                            column="61"
+                            startOffset="18550"
+                            endLine="391"
+                            endColumn="107"
+                            endOffset="18596"/>
+                    </map>
+                    <map id="android.settings.APPLICATION_DETAILS_SETTINGS (used to start an activity)">
+                        <location id="0"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/ui/screens/SystemAdminScreen.kt"
+                            line="447"
+                            column="38"
+                            startOffset="21227"
+                            endLine="447"
+                            endColumn="131"
+                            endOffset="21320"/>
+                        <location id="1"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/ui/screens/SystemAdminScreen.kt"
+                            line="747"
+                            column="38"
+                            startOffset="34164"
+                            endLine="747"
+                            endColumn="117"
+                            endOffset="34243"/>
+                    </map>
+                    <map id="android.intent.action.MAIN (used to start an activity)">
+                        <location id="0"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/data/ScreenTimeMonitor.kt"
+                            line="123"
+                            column="26"
+                            startOffset="4035"
+                            endLine="123"
+                            endColumn="52"
+                            endOffset="4061"/>
+                    </map>
+                    <map id="android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (used to start an activity)">
+                        <location id="0"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/ui/screens/ToolboxScreen.kt"
+                            line="414"
+                            column="42"
+                            startOffset="20752"
+                            endLine="414"
+                            endColumn="102"
+                            endOffset="20812"/>
+                    </map>
+                    <map id="android.settings.USAGE_ACCESS_SETTINGS (used to start an activity)">
+                        <location id="0"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/ui/screens/ScreenTimeScreen.kt"
+                            line="236"
+                            column="61"
+                            startOffset="10987"
+                            endLine="236"
+                            endColumn="106"
+                            endOffset="11032"/>
+                        <location id="1"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/ui/screens/SystemAdminScreen.kt"
+                            line="362"
+                            column="65"
+                            startOffset="17405"
+                            endLine="362"
+                            endColumn="110"
+                            endOffset="17450"/>
+                    </map>
+                    <map id="android.intent.action.DELETE (used to start an activity)">
+                        <location id="0"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/ui/screens/SecurityCenterScreen.kt"
+                            line="407"
+                            column="42"
+                            startOffset="18763"
+                            endLine="407"
+                            endColumn="111"
+                            endOffset="18832"/>
+                        <location id="1"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/ui/screens/SystemAdminScreen.kt"
+                            line="456"
+                            column="42"
+                            startOffset="21900"
+                            endLine="456"
+                            endColumn="111"
+                            endOffset="21969"/>
+                    </map>
+                    <map id="android.app.action.ADD_DEVICE_ADMIN (used to start an activity)">
+                        <location id="0"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/ui/screens/ScreenTimeScreen.kt"
+                            line="258"
+                            column="38"
+                            startOffset="12114"
+                            endLine="258"
+                            endColumn="89"
+                            endOffset="12165"/>
+                        <location id="1"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/ui/screens/SystemAdminScreen.kt"
+                            line="187"
+                            column="38"
+                            startOffset="8858"
+                            endLine="187"
+                            endColumn="89"
+                            endOffset="8909"/>
+                    </map>
+            </map>
+    </map>
+    <map id="NotificationPermission">
+        <entry
+            name="source"
+            boolean="true"/>
+    </map>
+    <map id="UnusedResources">
+        <location id="R.drawable.ic_launcher_foreground"
+            file="${:app*debug*MAIN*sourceProvider*0*resDir*0}/drawable/ic_launcher_foreground.xml"
+            line="1"
+            column="1"
+            startOffset="0"
+            endLine="27"
+            endColumn="10"
+            endOffset="1087"/>
+        <entry
+            name="model"
+            string="drawable[ic_prism_shield(U),ic_launcher_background(D),ic_launcher_background_1(E),ic_launcher_foreground(D),ic_launcher_foreground_1(E),ic_prism_bg(U),ic_prism_fg(U)],mipmap[ic_launcher(U),ic_launcher_round(U)],string[app_name(U),tile_label(U),device_admin_desc(U),vpn_channel_name(U),vpn_channel_desc(U),accessibility_shorts_desc(U)],style[Theme_PrismShield(U),Theme_Material3_Dark_NoActionBar(R)],xml[accessibility_shorts_config(U),device_admin_policies(U)];1^2,3^4,7^5^6,8^5^6,f^10,11^e;;;"/>
+        <location id="R.drawable.ic_launcher_background"
+            file="${:app*debug*MAIN*sourceProvider*0*resDir*0}/drawable/ic_launcher_background.xml"
+            line="1"
+            column="1"
+            startOffset="0"
+            endLine="21"
+            endColumn="10"
+            endOffset="802"/>
+    </map>
+
+</incidents>

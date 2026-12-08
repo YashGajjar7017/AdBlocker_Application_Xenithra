@@ -363,7 +363,8 @@ fun ScreenTimeScreen(viewModel: MainViewModel) {
                 )
             }
             val maxSec = (snapshot.topUsedApps.firstOrNull()?.foregroundSeconds ?: 1L).coerceAtLeast(1L)
-            items(snapshot.topUsedApps, key = { it.packageName }) { app ->
+            val uniqueTopApps = snapshot.topUsedApps.distinctBy { it.packageName }
+            items(uniqueTopApps, key = { it.packageName }) { app ->
                 GlassyPrismCard(cornerRadius = 16.dp, contentPadding = PaddingValues(14.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),

@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,6 +37,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.BugReport
@@ -45,12 +45,13 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.ListAlt
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MonitorHeart
+import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
@@ -147,6 +148,7 @@ class MainActivity : ComponentActivity() {
                 val firewallConfig by repo.firewallEngine.config.collectAsState()
                 val firewallAppRules by repo.firewallEngine.appRules.collectAsState()
                 val isRooted by viewModel.isRooted.collectAsState()
+                val storageSummary by viewModel.deviceStorageSummary.collectAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 var currentTab by remember { mutableStateOf("shield") }
@@ -242,16 +244,13 @@ class MainActivity : ComponentActivity() {
                         ModalDrawerSheet(
                             drawerContainerColor = Color(0xF50B1120),
                             drawerContentColor = PrismColors.TextPrimary,
-                            modifier = Modifier
-                                .width(308.dp)
-                                .fillMaxHeight()
+                            modifier = Modifier.width(304.dp)
                         ) {
                             Column(
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .systemBarsPadding()
+                                    .fillMaxWidth()
                                     .verticalScroll(rememberScrollState())
-                                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 // Sidebar Brand + Live Telemetry Banner
@@ -283,10 +282,7 @@ class MainActivity : ComponentActivity() {
                                             )
                                         }
                                         Text(
-                                            "Battery ${powerProfile.batteryPercent}% • Phone used %.1f mAh • App %.2f mAh".format(
-                                                powerProfile.totalDeviceConsumedMah,
-                                                powerProfile.totalAppConsumedMah
-                                            ),
+                                            "Battery ${powerProfile.batteryPercent}% • Phone used ${String.format("%.1f", powerProfile.totalDeviceConsumedMah)} mAh • App ${String.format("%.2f", powerProfile.totalAppConsumedMah)} mAh",
                                             color = PrismColors.TextSecondary,
                                             fontSize = 11.sp
                                         )
@@ -322,7 +318,7 @@ class MainActivity : ComponentActivity() {
                                 SidebarServiceItem(
                                     title = "Live Traffic Logs",
                                     subtitle = "Real-time DNS & packet decisions",
-                                    icon = Icons.Rounded.ListAlt,
+                                    icon = Icons.AutoMirrored.Rounded.ListAlt,
                                     selected = currentTab == "lists" && listsSubtab == 2,
                                     onClick = { navigateFromSidebar("lists", subLists = 2) }
                                 )
@@ -392,20 +388,27 @@ class MainActivity : ComponentActivity() {
                                     onClick = { navigateFromSidebar("firewall", subFirewall = 1) }
                                 )
                                 SidebarServiceItem(
-                                    title = "Running Processes",
-                                    subtitle = "View & stop background UID processes",
-                                    icon = Icons.Rounded.Memory,
+                                    title = "App Manager & Storage",
+                                    subtitle = if (storageSummary.appCount > 0) "${storageSummary.appCount} apps • Cache/Data/APK breakdown" else "Storage usage, clear cache & uninstall",
+                                    icon = Icons.Rounded.SdStorage,
                                     selected = currentTab == "system" && systemSubtab == 0,
                                     badgeText = if (isRooted == true) "ROOT" else "STD",
-                                    badgeColor = if (isRooted == true) PrismColors.WarningAmber else PrismColors.AccentBlue,
+                                    badgeColor = if (isRooted == true) PrismColors.SuccessGreen else PrismColors.AccentBlue,
                                     onClick = { navigateFromSidebar("system", subSystem = 0) }
                                 )
                                 SidebarServiceItem(
-                                    title = "Inbuilt App Remover",
-                                    subtitle = "Debloat system & OEM packages",
+                                    title = "Google & System Remover",
+                                    subtitle = "Debloat protected Google & OEM packages",
                                     icon = Icons.Rounded.DeleteSweep,
                                     selected = currentTab == "system" && systemSubtab == 1,
                                     onClick = { navigateFromSidebar("system", subSystem = 1) }
+                                )
+                                SidebarServiceItem(
+                                    title = "Running Processes",
+                                    subtitle = "View & stop background UID processes",
+                                    icon = Icons.Rounded.Memory,
+                                    selected = currentTab == "system" && systemSubtab == 2,
+                                    onClick = { navigateFromSidebar("system", subSystem = 2) }
                                 )
 
                                 HorizontalDivider(
@@ -431,6 +434,16 @@ class MainActivity : ComponentActivity() {
                                     onClick = {
                                         scope.launch { drawerState.close() }
                                         viewModel.openChangeYtPinDialog()
+                                    }
+                                )
+                                SidebarServiceItem(
+                                    title = "Crash & Debug Logs",
+                                    subtitle = "Inspect stack traces & safe boot reset",
+                                    icon = Icons.Rounded.Terminal,
+                                    selected = false,
+                                    onClick = {
+                                        scope.launch { drawerState.close() }
+                                        startActivity(Intent(this@MainActivity, CrashReportActivity::class.java))
                                     }
                                 )
                             }

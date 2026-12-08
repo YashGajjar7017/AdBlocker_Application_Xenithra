@@ -204,7 +204,8 @@ private fun FirewallSection(viewModel: MainViewModel) {
             )
         }
 
-        items(filteredApps.take(60), key = { it.packageName }) { app ->
+        val safeFiltered = filteredApps.distinctBy { it.packageName }.take(60)
+        items(safeFiltered, key = { it.packageName }) { app ->
             val rule = rulesByPkg[app.packageName]
             val blockWifi = rule?.blockWifi == true
             val blockCell = rule?.blockCellular == true
@@ -394,7 +395,8 @@ private fun MalwareScanSection(viewModel: MainViewModel) {
                     }
                 }
             } else {
-                items(displayed.take(60), key = { it.packageName }) { res ->
+                val safeDisplayed = displayed.distinctBy { it.packageName }.take(60)
+                items(safeDisplayed, key = { it.packageName }) { res ->
                     ScanResultCard(
                         res = res,
                         onBlockFirewall = {

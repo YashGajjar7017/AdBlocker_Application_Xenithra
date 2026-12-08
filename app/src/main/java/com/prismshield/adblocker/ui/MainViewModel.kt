@@ -9,16 +9,22 @@ import androidx.lifecycle.viewModelScope
 import com.prismshield.adblocker.PrismShieldApp
 import com.prismshield.adblocker.data.AppBypassItem
 import com.prismshield.adblocker.data.BlockEngine
+import com.prismshield.adblocker.data.DeviceStorageSummary
 import com.prismshield.adblocker.data.DnsProvider
+import com.prismshield.adblocker.data.InbuiltAdbClient
 import com.prismshield.adblocker.data.ListDownloader
 import com.prismshield.adblocker.data.MalwareScanner
+import com.prismshield.adblocker.data.ManagedAppItem
 import com.prismshield.adblocker.data.PhoneScanSummary
+import com.prismshield.adblocker.data.PrivilegeBackend
 import com.prismshield.adblocker.data.RemoteFilterSource
+import com.prismshield.adblocker.data.RootDiagnostics
 import com.prismshield.adblocker.data.RootSystemManager
 import com.prismshield.adblocker.data.RuleAction
 import com.prismshield.adblocker.data.RuleCategory
 import com.prismshield.adblocker.data.RunningProcessItem
 import com.prismshield.adblocker.data.ShieldLevel
+import com.prismshield.adblocker.data.ShizukuBridge
 import com.prismshield.adblocker.data.SystemAppItem
 import com.prismshield.adblocker.vpn.PrismVpnService
 import kotlinx.coroutines.Dispatchers
@@ -84,6 +90,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _systemApps = MutableStateFlow<List<SystemAppItem>>(emptyList())
     val systemApps: StateFlow<List<SystemAppItem>> = _systemApps.asStateFlow()
+
+    private val _managedApps = MutableStateFlow<List<ManagedAppItem>>(emptyList())
+    val managedApps: StateFlow<List<ManagedAppItem>> = _managedApps.asStateFlow()
+
+    private val _deviceStorageSummary = MutableStateFlow(DeviceStorageSummary())
+    val deviceStorageSummary: StateFlow<DeviceStorageSummary> = _deviceStorageSummary.asStateFlow()
+
+    private val _rootDiagnostics = MutableStateFlow(RootDiagnostics())
+    val rootDiagnostics: StateFlow<RootDiagnostics> = _rootDiagnostics.asStateFlow()
+
+    private val _privilegeBackend = MutableStateFlow(PrivilegeBackend.NONE)
+    val privilegeBackend: StateFlow<PrivilegeBackend> = _privilegeBackend.asStateFlow()
+
+    val shizukuStatus = ShizukuBridge.status
+    val inbuiltAdbStatus = InbuiltAdbClient.status
+
+    private val _adbConsoleOutput = MutableStateFlow("")
+    val adbConsoleOutput: StateFlow<String> = _adbConsoleOutput.asStateFlow()
 
     private val _isLoadingSystem = MutableStateFlow(false)
     val isLoadingSystem: StateFlow<Boolean> = _isLoadingSystem.asStateFlow()
@@ -304,65 +328,216 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshSystemAdminAndRoot() {
         viewModelScope.launch {
             _isLoadingSystem.value = true
-            val rooted = RootSystemManager.checkRootAccess()
-            _isRooted.value = rooted
-            _runningProcesses.value = RootSystemManager.listRunningProcesses(getApplication(), rooted)
-            _systemApps.value = RootSystemManager.listSystemApps(getApplication())
-            _isLoadingSystem.value = false
+            try {
+                ShizukuBridge.ensureInitialized(getApplication())
+                val diag = RootSystemManager.inspectRootDiagnostics()
+                _rootDiagnostics.value = diag
+                _isRooted.value = diag.isRooted
+                if (!diag.isRooted && ShizukuBridge.status.value.let { it.isBinderAlive && it.hasPermission }) {
+                    ShizukuBridge.bindIfNeeded(getApplication())
+                }
+                _privilegeBackend.value = RootSystemManager.detectActiveBackend(getApplication(), diag.isRooted)
+                _runningProcesses.value = RootSystemManager.listRunningProcesses(getApplication(), diag.isRooted)
+                _systemApps.value = RootSystemManager.listSystemApps(getApplication())
+                val (summary, allApps) = RootSystemManager.queryAllManagedApps(getApplication(), diag.isRooted)
+                _deviceStorageSummary.value = summary
+                _managedApps.value = allApps
+            } catch (_: Throwable) {
+            } finally {
+                _isLoadingSystem.value = false
+            }
+        }
+    }
+
+    fun requestShizukuAccess() {
+        viewModelScope.launch {
+            val ctx = getApplication<Application>()
+            ShizukuBridge.ensureInitialized(ctx)
+            val st = ShizukuBridge.refreshStatus(ctx)
+            if (!st.isInstalled) {
+                showBanner("Shizuku not installed — tap Get Shizuku or use Inbuilt ADB")
+                return@launch
+            }
+            if (!st.isBinderAlive) {
+                showBanner("Open Shizuku app and start via Wireless Debugging first")
+                return@launch
+            }
+            if (!st.hasPermission) {
+                ShizukuBridge.requestPermission(ctx)
+                showBanner("Requested Shizuku permission — tap Allow")
+                return@launch
+            }
+            val svc = ShizukuBridge.bindIfNeeded(ctx)
+            if (svc != null) {
+                showBanner("Shizuku connected (UID ${runCatching { svc.uid }.getOrDefault(2000)}) — Ready to remove system apps!")
+                refreshSystemAdminAndRoot()
+            } else {
+                showBanner("Could not bind Shizuku service — check Shizuku app")
+            }
+        }
+    }
+
+    fun connectInbuiltAdb(host: String = "127.0.0.1", port: Int = 5555) {
+        viewModelScope.launch {
+            _isLoadingSystem.value = true
+            try {
+                val res = InbuiltAdbClient.connectAndTest(getApplication(), host.trim(), port)
+                if (res.success) {
+                    showBanner("Inbuilt ADB connected on $host:$port!")
+                    refreshSystemAdminAndRoot()
+                } else {
+                    showBanner("Inbuilt ADB: ${res.output.take(55)}")
+                }
+            } catch (_: Throwable) {
+            } finally {
+                _isLoadingSystem.value = false
+            }
+        }
+    }
+
+    fun runInbuiltShellCommand(command: String) {
+        val clean = command.trim()
+        if (clean.isEmpty()) return
+        viewModelScope.launch {
+            val rooted = _isRooted.value == true
+            val res = RootSystemManager.executePrivilegedShell(getApplication(), clean, rooted)
+            val prefix = if (res.success) "✓" else "✕"
+            _adbConsoleOutput.value = "$prefix $ $clean\n${res.output.ifBlank { "(no output)" }}"
+        }
+    }
+
+    fun requestRootAccessExplicitly() {
+        viewModelScope.launch {
+            _isLoadingSystem.value = true
+            try {
+                val diag = RootSystemManager.inspectRootDiagnostics()
+                _rootDiagnostics.value = diag
+                _isRooted.value = diag.isRooted
+                _privilegeBackend.value = RootSystemManager.detectActiveBackend(getApplication(), diag.isRooted)
+                if (diag.isRooted) {
+                    showBanner(diag.managerDetail)
+                } else {
+                    showBanner("Root not found — Try Shizuku (no root!) or Inbuilt ADB below")
+                }
+                _runningProcesses.value = RootSystemManager.listRunningProcesses(getApplication(), diag.isRooted)
+                val (summary, allApps) = RootSystemManager.queryAllManagedApps(getApplication(), diag.isRooted)
+                _deviceStorageSummary.value = summary
+                _managedApps.value = allApps
+            } catch (_: Throwable) {
+            } finally {
+                _isLoadingSystem.value = false
+            }
         }
     }
 
     fun killProcess(pid: Int, name: String) {
         viewModelScope.launch {
-            val res = RootSystemManager.killProcessByPid(pid)
+            val res = RootSystemManager.killProcessPrivileged(getApplication(), pid, _isRooted.value == true)
             if (res.success) {
                 showBanner("Killed process $name (PID $pid)")
                 refreshSystemAdminAndRoot()
             } else {
-                showBanner("Root required to kill $name (${res.output.take(40)})")
+                showBanner("Root/Shizuku/ADB required to kill $name")
             }
         }
     }
 
     fun forceStopProcess(packageName: String) {
         viewModelScope.launch {
-            val res = RootSystemManager.forceStopPackage(packageName)
+            val res = RootSystemManager.forceStopPrivileged(getApplication(), packageName, _isRooted.value == true)
             if (res.success) {
                 showBanner("Stopped $packageName")
                 refreshSystemAdminAndRoot()
             } else {
-                showBanner("Root required to force-stop $packageName")
+                showBanner("Grant Root, Shizuku, or Inbuilt ADB to force-stop $packageName")
+            }
+        }
+    }
+
+    fun clearAppCache(packageName: String, appName: String) {
+        viewModelScope.launch {
+            val res = RootSystemManager.clearAppCachePrivileged(getApplication(), packageName, _isRooted.value == true)
+            if (res.success) {
+                showBanner("Cleared cache for $appName")
+                refreshSystemAdminAndRoot()
+            } else {
+                showBanner("Need Root / Shizuku / ADB: ${res.output.take(45)}")
+            }
+        }
+    }
+
+    fun clearAppData(packageName: String, appName: String) {
+        viewModelScope.launch {
+            val res = RootSystemManager.clearAppDataPrivileged(getApplication(), packageName, _isRooted.value == true)
+            if (res.success) {
+                showBanner("Cleared app data for $appName")
+                refreshSystemAdminAndRoot()
+            } else {
+                showBanner("Need Root / Shizuku / ADB: ${res.output.take(45)}")
             }
         }
     }
 
     fun toggleSystemAppEnabled(pkg: String, enable: Boolean) {
         viewModelScope.launch {
-            val res = RootSystemManager.setPackageEnabledRoot(pkg, enable)
+            val res = RootSystemManager.setPackageEnabledPrivileged(
+                getApplication(),
+                pkg,
+                enable,
+                _isRooted.value == true
+            )
             if (res.success) {
                 showBanner(if (enable) "Enabled $pkg" else "Disabled $pkg")
                 refreshSystemAdminAndRoot()
             } else {
-                showBanner("Root required to toggle system app (${res.output.take(40)})")
+                showBanner("Need Root / Shizuku / ADB (${res.output.take(40)})")
             }
         }
     }
 
     fun uninstallSystemApp(pkg: String) {
         viewModelScope.launch {
-            val res = RootSystemManager.uninstallSystemAppRoot(pkg)
+            val res = RootSystemManager.uninstallAppPrivileged(
+                getApplication(),
+                pkg,
+                _isRooted.value == true
+            )
             if (res.success) {
-                showBanner("Removed system app $pkg for user 0")
+                val msg = if (res.output.isNotBlank()) res.output.take(60) else "Removed $pkg for user 0"
+                showBanner(msg)
+                repository.recordJournalSystemEvent("Debloated App", pkg)
                 refreshSystemAdminAndRoot()
             } else {
-                showBanner("Root required (or use ADB command copied below)")
+                showBanner("Connect Root, Shizuku, or Inbuilt ADB (${res.output.take(35)})")
             }
+        }
+    }
+
+    fun batchUninstallApps(packages: List<String>) {
+        if (packages.isEmpty()) return
+        viewModelScope.launch {
+            _isLoadingSystem.value = true
+            var okCount = 0
+            val rooted = _isRooted.value == true
+            for (pkg in packages.distinct()) {
+                val res = RootSystemManager.uninstallAppPrivileged(getApplication(), pkg, rooted)
+                if (res.success) okCount++
+            }
+            if (okCount > 0) {
+                repository.recordJournalSystemEvent("Batch Debloated $okCount Apps", packages.take(5).joinToString(", "))
+            }
+            showBanner("Removed $okCount / ${packages.size} apps")
+            refreshSystemAdminAndRoot()
         }
     }
 
     fun restoreSystemApp(pkg: String) {
         viewModelScope.launch {
-            val res = RootSystemManager.restoreSystemAppRoot(pkg)
+            val res = RootSystemManager.restoreAppPrivileged(
+                getApplication(),
+                pkg,
+                _isRooted.value == true
+            )
             if (res.success) {
                 showBanner("Restored $pkg")
                 refreshSystemAdminAndRoot()
@@ -411,33 +586,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadInstalledApps() {
         viewModelScope.launch {
             val apps = withContext(Dispatchers.IO) {
-                val pm = getApplication<Application>().packageManager
-                val selfPkg = getApplication<Application>().packageName
-                val bypassed = repository.bypassedApps.value
-                val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-                val resolved = pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
-                val fwList = mutableListOf<FirewallAppDisplay>()
-                val appList = resolved
-                    .mapNotNull { info ->
-                        val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
-                        if (pkg == selfPkg) return@mapNotNull null
-                        val label = info.loadLabel(pm)?.toString() ?: pkg
-                        val uid = info.activityInfo.applicationInfo?.uid ?: -1
-                        val isSys = (info.activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-                        fwList.add(FirewallAppDisplay(pkg, label, uid))
-                        Triple(pkg, label, isSys)
-                    }
-                    .distinctBy { it.first }
-                    .sortedWith(compareBy<Triple<String, String, Boolean>> { !bypassed.contains(it.first) }.thenBy { it.second.lowercase() })
-                    .map { (pkg, label, _) ->
-                        AppBypassItem(
-                            packageName = pkg,
-                            appName = label,
-                            isBypassed = bypassed.contains(pkg)
-                        )
-                    }
-                _firewallApps.value = fwList.distinctBy { it.packageName }.sortedBy { it.appName.lowercase() }
-                appList
+                try {
+                    val pm = getApplication<Application>().packageManager
+                    val selfPkg = getApplication<Application>().packageName
+                    val bypassed = repository.bypassedApps.value
+                    val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                    val resolved = runCatching {
+                        pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
+                    }.getOrDefault(emptyList())
+                    val fwList = mutableListOf<FirewallAppDisplay>()
+                    val appList = resolved
+                        .mapNotNull { info ->
+                            val act = info.activityInfo ?: return@mapNotNull null
+                            val pkg = act.packageName ?: return@mapNotNull null
+                            if (pkg == selfPkg) return@mapNotNull null
+                            val label = runCatching { info.loadLabel(pm)?.toString() }.getOrNull() ?: pkg
+                            val appInfo = act.applicationInfo
+                            val uid = appInfo?.uid ?: -1
+                            val isSys = ((appInfo?.flags ?: 0) and ApplicationInfo.FLAG_SYSTEM) != 0
+                            fwList.add(FirewallAppDisplay(pkg, label, uid))
+                            Triple(pkg, label, isSys)
+                        }
+                        .distinctBy { it.first }
+                        .sortedWith(compareBy<Triple<String, String, Boolean>> { !bypassed.contains(it.first) }.thenBy { it.second.lowercase() })
+                        .map { (pkg, label, _) ->
+                            AppBypassItem(
+                                packageName = pkg,
+                                appName = label,
+                                isBypassed = bypassed.contains(pkg)
+                            )
+                        }
+                    _firewallApps.value = fwList.distinctBy { it.packageName }.sortedBy { it.appName.lowercase() }
+                    appList
+                } catch (_: Throwable) {
+                    emptyList()
+                }
             }
             _installedApps.value = apps
         }

@@ -1,0 +1,19 @@
+<lint-module
+    format="1"
+    dir="/home/yash-gajjar/Arduino/Adblocker_Application/app"
+    name=":app"
+    type="APP"
+    maven="PrismShield:app:"
+    agpVersion="8.3.2"
+    buildFolder="build"
+    bootClassPath="/home/yash-gajjar/.android-sdk/platforms/android-34/android.jar:/home/yash-gajjar/.android-sdk/build-tools/34.0.0/core-lambda-stubs.jar"
+    javaSourceLevel="17"
+    compileTarget="android-34"
+    neverShrinking="true">
+  <lintOptions
+      abortOnError="true"
+      absolutePaths="true"
+      checkReleaseBuilds="true"
+      explainIssues="true"/>
+  <variant name="debug"/>
+</lint-module>

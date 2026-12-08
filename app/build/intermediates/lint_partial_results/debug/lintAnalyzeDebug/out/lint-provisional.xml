@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<incidents format="6" by="lint 8.3.2" type="conditional_incidents">
+
+    <incident
+        id="QueryAllPackagesPermission"
+        severity="error"
+        message="A `&lt;queries>` declaration should generally be used instead of QUERY_ALL_PACKAGES; \&#xA;see https://g.co/dev/packagevisibility for details">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*manifest*0}"
+            line="17"
+            column="9"
+            startOffset="963"
+            endLine="17"
+            endColumn="61"
+            endOffset="1015"/>
+        <map>
+            <condition targetGE="30"/>
+        </map>
+    </incident>
+
+    <incident
+        id="ObsoleteSdkInt"
+        severity="warning"
+        message="Unnecessary; SDK_INT is always >= 34">
+        <fix-replace
+            description="Delete tools:targetApi"
+            replacement="">
+            <range
+                file="${:app*debug*MAIN*sourceProvider*0*manifest*0}"
+                startOffset="1431"
+                endOffset="1451"/>
+        </fix-replace>
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*manifest*0}"
+            line="29"
+            column="9"
+            startOffset="1431"
+            endLine="29"
+            endColumn="29"
+            endOffset="1451"/>
+        <map>
+            <condition minGE="fffffffe00000000"/>
+        </map>
+    </incident>
+
+    <incident
+        id="QueryPermissionsNeeded"
+        severity="warning"
+        message="Consider adding a `&lt;queries>` declaration to your manifest when calling this \&#xA;method; see https://g.co/dev/packagevisibility for details">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/data/MalwareScanner.kt"
+            line="77"
+            column="31"
+            startOffset="2302"
+            endLine="77"
+            endColumn="52"
+            endOffset="2323"/>
+        <map>
+            <entry
+                name="queryAll"
+                boolean="false"/>
+        </map>
+    </incident>
+
+    <incident
+        id="QueryPermissionsNeeded"
+        severity="warning"
+        message="As of Android 11, this method no longer returns information about all apps; \&#xA;see https://g.co/dev/packagevisibility for details">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/data/MalwareScanner.kt"
+            line="82"
+            column="27"
+            startOffset="2504"
+            endLine="82"
+            endColumn="47"
+            endOffset="2524"/>
+        <map>
+            <entry
+                name="queryAll"
+                boolean="true"/>
+        </map>
+    </incident>
+
+    <incident
+        id="QueryPermissionsNeeded"
+        severity="warning"
+        message="As of Android 11, this method no longer returns information about all apps; \&#xA;see https://g.co/dev/packagevisibility for details">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/data/RootSystemManager.kt"
+            line="476"
+            column="33"
+            startOffset="18772"
+            endLine="476"
+            endColumn="57"
+            endOffset="18796"/>
+        <map>
+            <entry
+                name="queryAll"
+                boolean="true"/>
+        </map>
+    </incident>
+
+    <incident
+        id="QueryPermissionsNeeded"
+        severity="warning"
+        message="As of Android 11, this method no longer returns information about all apps; \&#xA;see https://g.co/dev/packagevisibility for details">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/data/RootSystemManager.kt"
+            line="477"
+            column="35"
+            startOffset="18844"
+            endLine="477"
+            endColumn="59"
+            endOffset="18868"/>
+        <map>
+            <entry
+                name="queryAll"
+                boolean="true"/>
+        </map>
+    </incident>
+
+    <incident
+        id="QueryPermissionsNeeded"
+        severity="warning"
+        message="As of Android 11, this method no longer returns information about all apps; \&#xA;see https://g.co/dev/packagevisibility for details">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/data/RootSystemManager.kt"
+            line="478"
+            column="35"
+            startOffset="18947"
+            endLine="478"
+            endColumn="59"
+            endOffset="18971"/>
+        <map>
+            <entry
+                name="queryAll"
+                boolean="true"/>
+        </map>
+    </incident>
+
+    <incident
+        id="QueryPermissionsNeeded"
+        severity="warning"
+        message="Consider adding a `&lt;queries>` declaration to your manifest when calling this \&#xA;method; see https://g.co/dev/packagevisibility for details">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/data/ScreenTimeMonitor.kt"
+            line="166"
+            column="20"
+            startOffset="5727"
+            endLine="166"
+            endColumn="41"
+            endOffset="5748"/>
+        <map>
+            <entry
+                name="queryAll"
+                boolean="false"/>
+        </map>
+    </incident>
+
+    <incident
+        id="QueryPermissionsNeeded"
+        severity="warning"
+        message="Consider adding a `&lt;queries>` declaration to your manifest when calling this \&#xA;method; see https://g.co/dev/packagevisibility for details">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/ui/MainViewModel.kt"
+            line="489"
+            column="28"
+            startOffset="19120"
+            endLine="489"
+            endColumn="49"
+            endOffset="19141"/>
+        <map>
+            <entry
+                name="queryAll"
+                boolean="false"/>
+        </map>
+    </incident>
+
+    <incident
+        id="QueryPermissionsNeeded"
+        severity="warning"
+        message="Consider adding a `&lt;queries>` declaration to your manifest when calling this \&#xA;method; see https://g.co/dev/packagevisibility for details">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/ui/components/BlackholeLockOverlay.kt"
+            line="124"
+            column="31"
+            startOffset="5140"
+            endLine="124"
+            endColumn="52"
+            endOffset="5161"/>
+        <map>
+            <entry
+                name="queryAll"
+                boolean="false"/>
+        </map>
+    </incident>
+
+    <incident
+        id="MissingPermission"
+        severity="error"
+        message="">
+        <fix-data missing="android.permission.READ_WALLPAPER_INTERNAL, android.permission.MANAGE_EXTERNAL_STORAGE" message="Missing permissions required by WallpaperManager.peekDrawable: %1$s" lastApi="2147483647"/>
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/ui/components/BlackholeLockOverlay.kt"
+            line="141"
+            column="9"
+            startOffset="5850"
+            endLine="143"
+            endColumn="30"
+            endOffset="5952"/>
+        <map>
+            <entry
+                name="requirement"
+                string="|android.permission.MANAGE_EXTERNAL_STORAGE,android.permission.READ_WALLPAPER_INTERNAL"/>
+            <entry
+                name="message"
+                string="Missing permissions required by WallpaperManager.peekDrawable: %1$s"/>
+        </map>
+    </incident>
+
+    <incident
+        id="BatteryLife"
+        severity="warning"
+        message="Use of `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` violates the Play Store Content Policy regarding acceptable use cases, as described in https://developer.android.com/training/monitoring-device-state/doze-standby.html">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/ui/screens/ToolboxScreen.kt"
+            line="414"
+            column="58"
+            startOffset="20768"
+            endLine="414"
+            endColumn="101"
+            endOffset="20811"/>
+        <map>
+            <condition targetGE="23"/>
+        </map>
+    </incident>
+
+    <incident
+        id="ObsoleteSdkInt"
+        severity="warning"
+        message="Unnecessary; SDK_INT is always >= 24">
+        <fix-replace
+            description="Delete @RequiresApi"
+            replacement="">
+            <range
+                file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/vpn/PrismTileService.kt"
+                startOffset="351"
+                endOffset="386"/>
+        </fix-replace>
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/vpn/PrismTileService.kt"
+            line="12"
+            column="1"
+            startOffset="351"
+            endLine="12"
+            endColumn="36"
+            endOffset="386"/>
+        <map>
+            <condition minGE="ffffffffff800000"/>
+        </map>
+    </incident>
+
+    <incident
+        id="StartActivityAndCollapseDeprecated"
+        severity="warning"
+        message="TileService#startActivityAndCollapse(Intent) is deprecated. Use TileService#startActivityAndCollapse(PendingIntent) instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/vpn/PrismTileService.kt"
+            line="29"
+            column="42"
+            startOffset="1066"
+            endLine="29"
+            endColumn="48"
+            endOffset="1072"/>
+        <map>
+            <condition targetLT="34"/>
+        </map>
+    </incident>
+
+    <incident
+        id="StartActivityAndCollapseDeprecated"
+        severity="error"
+        message="TileService#startActivityAndCollapse(Intent) is deprecated. Use TileService#startActivityAndCollapse(PendingIntent) instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/vpn/PrismTileService.kt"
+            line="29"
+            column="42"
+            startOffset="1066"
+            endLine="29"
+            endColumn="48"
+            endOffset="1072"/>
+        <map>
+            <condition targetGE="34"/>
+        </map>
+    </incident>
+
+    <incident
+        id="StartActivityAndCollapseDeprecated"
+        severity="warning"
+        message="TileService#startActivityAndCollapse(Intent) is deprecated. Use TileService#startActivityAndCollapse(PendingIntent) instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/vpn/PrismTileService.kt"
+            line="42"
+            column="42"
+            startOffset="1640"
+            endLine="42"
+            endColumn="48"
+            endOffset="1646"/>
+        <map>
+            <condition targetLT="34"/>
+        </map>
+    </incident>
+
+    <incident
+        id="StartActivityAndCollapseDeprecated"
+        severity="error"
+        message="TileService#startActivityAndCollapse(Intent) is deprecated. Use TileService#startActivityAndCollapse(PendingIntent) instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/vpn/PrismTileService.kt"
+            line="42"
+            column="42"
+            startOffset="1640"
+            endLine="42"
+            endColumn="48"
+            endOffset="1646"/>
+        <map>
+            <condition targetGE="34"/>
+        </map>
+    </incident>
+
+    <incident
+        id="NotificationPermission"
+        severity="error"
+        message="When targeting Android 13 or higher, posting a permission requires holding the `POST_NOTIFICATIONS` permission">
+        <fix-data missing="android.permission.POST_NOTIFICATIONS"/>
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/prismshield/adblocker/vpn/PrismVpnService.kt"
+            line="336"
+            column="9"
+            startOffset="12683"
+            endLine="336"
+            endColumn="57"
+            endOffset="12731"/>
+    </incident>
+
+</incidents>

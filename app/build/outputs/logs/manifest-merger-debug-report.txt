@@ -1,9 +1,24 @@
 -- Merging decision tree log ---
+provider#rikka.shizuku.ShizukuProvider
+INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:54:9-60:82
+	android:enabled
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:57:13-35
+	android:authorities
+		INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:56:13-59
+	android:multiprocess
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:59:13-41
+	android:exported
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:58:13-36
+	android:permission
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:60:13-79
+	android:name
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:55:13-57
 manifest
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:2:1-105:12
-INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:2:1-105:12
-INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:2:1-105:12
-INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:2:1-105:12
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:2:1-124:12
+INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:2:1-124:12
+INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:2:1-124:12
+INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:2:1-124:12
 MERGED from [com.google.android.material:material:1.11.0] /home/yash-gajjar/.gradle/caches/transforms-3/c02651e70aaa3d8c15764d180fa62a2f/transformed/material-1.11.0/AndroidManifest.xml:17:1-24:12
 MERGED from [androidx.constraintlayout:constraintlayout:2.0.1] /home/yash-gajjar/.gradle/caches/transforms-3/c08593ad888d3b41ed89fbf78a695e29/transformed/constraintlayout-2.0.1/AndroidManifest.xml:2:1-11:12
 MERGED from [androidx.appcompat:appcompat-resources:1.6.1] /home/yash-gajjar/.gradle/caches/transforms-3/70f51b976e293b18917e0cb567302126/transformed/appcompat-resources-1.6.1/AndroidManifest.xml:17:1-22:12
@@ -64,7 +79,10 @@ MERGED from [androidx.compose.runtime:runtime-saveable-android:1.6.6] /home/yash
 MERGED from [androidx.compose.runtime:runtime-android:1.6.6] /home/yash-gajjar/.gradle/caches/transforms-3/05cde6d6bc98beb39a997b2237d9d80f/transformed/runtime-release/AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.annotation:annotation-experimental:1.4.0] /home/yash-gajjar/.gradle/caches/transforms-3/3a59b54dc0a6f7c3617fe19cc20ee43f/transformed/annotation-experimental-1.4.0/AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/yash-gajjar/.gradle/caches/transforms-3/fd0700192d2f669b7024f69178651bc3/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:17:1-27:12
+MERGED from [dev.rikka.shizuku:provider:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/d173f9cc71fa4fd6427c0b763cacfe60/transformed/provider-13.1.5/AndroidManifest.xml:2:1-16:12
+MERGED from [dev.rikka.shizuku:api:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/7ad627d53496b67096fd17641a2b4206/transformed/api-13.1.5/AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.cardview:cardview:1.0.0] /home/yash-gajjar/.gradle/caches/transforms-3/9f1af55eb32bac2ced10c9cbf4e05c71/transformed/cardview-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [dev.rikka.shizuku:shared:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/fe9c2c3a0ea114fee874a881867ca57e/transformed/shared-13.1.5/AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.interpolator:interpolator:1.0.0] /home/yash-gajjar/.gradle/caches/transforms-3/cf2147eee303ad37a5b4d411fc5867ad/transformed/interpolator-1.0.0/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.arch.core:core-runtime:2.2.0] /home/yash-gajjar/.gradle/caches/transforms-3/62f2e247b5bc8a85ef3e601c03ae69be/transformed/core-runtime-2.2.0/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:17:1-55:12
@@ -74,6 +92,7 @@ MERGED from [androidx.tracing:tracing:1.0.0] /home/yash-gajjar/.gradle/caches/tr
 MERGED from [androidx.documentfile:documentfile:1.0.0] /home/yash-gajjar/.gradle/caches/transforms-3/4b98489b41a1036f7f3eaf1ad859d214/transformed/documentfile-1.0.0/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.localbroadcastmanager:localbroadcastmanager:1.0.0] /home/yash-gajjar/.gradle/caches/transforms-3/52477ab0400915ec4ffa85dd6e75c631/transformed/localbroadcastmanager-1.0.0/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.print:print:1.0.0] /home/yash-gajjar/.gradle/caches/transforms-3/22988e4bc51e284d9d8b13e6c6b20885/transformed/print-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [dev.rikka.shizuku:aidl:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/76f2cd2ba1648619d7a7b52177d9f3ec/transformed/aidl-13.1.5/AndroidManifest.xml:2:1-7:12
 	package
 		INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml
 	android:versionName
@@ -128,9 +147,19 @@ ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidM
 		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:18:9-46
 	android:name
 		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:17:9-61
+queries
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:20:5-23:15
+package#moe.shizuku.privileged.api
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:21:9-62
+	android:name
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:21:18-59
+package#com.termux
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:22:9-46
+	android:name
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:22:18-43
 application
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:20:5-103:19
-INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:20:5-103:19
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:25:5-122:19
+INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:25:5-122:19
 MERGED from [com.google.android.material:material:1.11.0] /home/yash-gajjar/.gradle/caches/transforms-3/c02651e70aaa3d8c15764d180fa62a2f/transformed/material-1.11.0/AndroidManifest.xml:22:5-20
 MERGED from [com.google.android.material:material:1.11.0] /home/yash-gajjar/.gradle/caches/transforms-3/c02651e70aaa3d8c15764d180fa62a2f/transformed/material-1.11.0/AndroidManifest.xml:22:5-20
 MERGED from [androidx.constraintlayout:constraintlayout:2.0.1] /home/yash-gajjar/.gradle/caches/transforms-3/c08593ad888d3b41ed89fbf78a695e29/transformed/constraintlayout-2.0.1/AndroidManifest.xml:9:5-20
@@ -145,6 +174,8 @@ MERGED from [androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transfo
 MERGED from [androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transforms-3/5ec00c4fb0e8e68829108255c8aaf5e7/transformed/core-1.12.0/AndroidManifest.xml:28:5-89
 MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/yash-gajjar/.gradle/caches/transforms-3/fd0700192d2f669b7024f69178651bc3/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
 MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/yash-gajjar/.gradle/caches/transforms-3/fd0700192d2f669b7024f69178651bc3/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
+MERGED from [dev.rikka.shizuku:provider:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/d173f9cc71fa4fd6427c0b763cacfe60/transformed/provider-13.1.5/AndroidManifest.xml:10:5-14:19
+MERGED from [dev.rikka.shizuku:provider:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/d173f9cc71fa4fd6427c0b763cacfe60/transformed/provider-13.1.5/AndroidManifest.xml:10:5-14:19
 MERGED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:23:5-53:19
 MERGED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:23:5-53:19
 MERGED from [androidx.startup:startup-runtime:1.1.1] /home/yash-gajjar/.gradle/caches/transforms-3/e8784777f946a89c955395e25b4576ac/transformed/startup-runtime-1.1.1/AndroidManifest.xml:25:5-31:19
@@ -154,149 +185,161 @@ MERGED from [androidx.startup:startup-runtime:1.1.1] /home/yash-gajjar/.gradle/c
 	android:appComponentFactory
 		ADDED from [androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transforms-3/5ec00c4fb0e8e68829108255c8aaf5e7/transformed/core-1.12.0/AndroidManifest.xml:28:18-86
 	android:supportsRtl
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:26:9-35
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:31:9-35
 	android:label
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:25:9-41
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:30:9-41
+	tools:ignore
+		ADDED from [dev.rikka.shizuku:provider:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/d173f9cc71fa4fd6427c0b763cacfe60/transformed/provider-13.1.5/AndroidManifest.xml:10:18-69
 	android:roundIcon
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:24:9-54
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:29:9-54
 	tools:targetApi
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:29:9-29
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:34:9-29
 	android:icon
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:23:9-43
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:28:9-43
 	android:allowBackup
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:22:9-35
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:27:9-35
 	android:theme
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:27:9-49
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:32:9-49
 	android:usesCleartextTraffic
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:28:9-44
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:33:9-44
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:21:9-39
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:26:9-39
 activity#com.prismshield.adblocker.ui.MainActivity
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:31:9-41:20
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:36:9-46:20
 	android:launchMode
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:34:13-43
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:39:13-43
 	android:windowSoftInputMode
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:35:13-55
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:40:13-55
 	android:exported
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:33:13-36
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:38:13-36
 	android:theme
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:36:13-53
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:41:13-53
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:32:13-44
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:37:13-44
 intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:37:13-40:29
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:42:13-45:29
 action#android.intent.action.MAIN
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:38:17-69
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:43:17-69
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:38:25-66
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:43:25-66
 category#android.intent.category.LAUNCHER
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:39:17-77
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:44:17-77
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:39:27-74
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:44:27-74
+activity#com.prismshield.adblocker.ui.CrashReportActivity
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:48:9-52:73
+	android:process
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:51:13-37
+	android:exported
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:50:13-37
+	android:theme
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:52:13-70
+	android:name
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:49:13-51
 service#com.prismshield.adblocker.vpn.PrismVpnService
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:43:9-54:19
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:62:9-73:19
 	android:exported
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:45:13-36
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:64:13-36
 	android:permission
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:47:13-69
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:66:13-69
 	android:foregroundServiceType
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:46:13-55
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:65:13-55
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:44:13-48
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:63:13-48
 intent-filter#action:name:android.net.VpnService
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:48:13-50:29
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:67:13-69:29
 action#android.net.VpnService
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:49:17-65
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:68:17-65
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:49:25-62
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:68:25-62
 property#android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:51:13-53:61
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:70:13-72:61
 	android:value
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:53:17-58
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:72:17-58
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:52:17-76
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:71:17-76
 service#com.prismshield.adblocker.vpn.PrismTileService
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:56:9-65:19
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:75:9-84:19
 	android:label
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:60:13-47
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:79:13-47
 	android:exported
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:58:13-36
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:77:13-36
 	android:permission
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:61:13-77
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:80:13-77
 	android:icon
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:59:13-53
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:78:13-53
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:57:13-49
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:76:13-49
 intent-filter#action:name:android.service.quicksettings.action.QS_TILE
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:62:13-64:29
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:81:13-83:29
 action#android.service.quicksettings.action.QS_TILE
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:63:17-87
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:82:17-87
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:63:25-84
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:82:25-84
 service#com.prismshield.adblocker.vpn.PrismShortsAccessibilityService
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:67:9-78:19
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:86:9-97:19
 	android:label
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:70:13-53
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:89:13-53
 	android:exported
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:69:13-36
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:88:13-36
 	android:permission
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:71:13-79
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:90:13-79
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:68:13-64
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:87:13-64
 intent-filter#action:name:android.accessibilityservice.AccessibilityService
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:72:13-74:29
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:91:13-93:29
 action#android.accessibilityservice.AccessibilityService
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:73:17-92
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:92:17-92
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:73:25-89
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:92:25-89
 meta-data#android.accessibilityservice
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:75:13-77:71
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:94:13-96:71
 	android:resource
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:77:17-68
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:96:17-68
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:76:17-60
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:95:17-60
 receiver#com.prismshield.adblocker.vpn.PrismDeviceAdminReceiver
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:80:9-92:20
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:99:9-111:20
 	android:label
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:83:13-53
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:102:13-53
 	android:exported
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:82:13-36
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:101:13-36
 	android:permission
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:85:13-70
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:104:13-70
 	android:description
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:84:13-60
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:103:13-60
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:81:13-57
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:100:13-57
 meta-data#android.app.device_admin
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:86:13-88:65
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:105:13-107:65
 	android:resource
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:88:17-62
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:107:17-62
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:87:17-56
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:106:17-56
 intent-filter#action:name:android.app.action.DEVICE_ADMIN_ENABLED
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:89:13-91:29
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:108:13-110:29
 action#android.app.action.DEVICE_ADMIN_ENABLED
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:90:17-82
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:109:17-82
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:90:25-79
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:109:25-79
 receiver#com.prismshield.adblocker.vpn.BootReceiver
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:94:9-102:20
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:113:9-121:20
 	android:enabled
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:96:13-35
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:115:13-35
 	android:exported
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:97:13-36
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:116:13-36
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:95:13-45
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:114:13-45
 intent-filter#action:name:android.intent.action.BOOT_COMPLETED+action:name:android.intent.action.QUICKBOOT_POWERON
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:98:13-101:29
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:117:13-120:29
 action#android.intent.action.BOOT_COMPLETED
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:99:17-79
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:118:17-79
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:99:25-76
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:118:25-76
 action#android.intent.action.QUICKBOOT_POWERON
-ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:100:17-82
+ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:119:17-82
 	android:name
-		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:100:25-79
+		ADDED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:119:25-79
 uses-sdk
 INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
 INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml
@@ -421,8 +464,14 @@ MERGED from [androidx.annotation:annotation-experimental:1.4.0] /home/yash-gajja
 MERGED from [androidx.annotation:annotation-experimental:1.4.0] /home/yash-gajjar/.gradle/caches/transforms-3/3a59b54dc0a6f7c3617fe19cc20ee43f/transformed/annotation-experimental-1.4.0/AndroidManifest.xml:5:5-44
 MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/yash-gajjar/.gradle/caches/transforms-3/fd0700192d2f669b7024f69178651bc3/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
 MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/yash-gajjar/.gradle/caches/transforms-3/fd0700192d2f669b7024f69178651bc3/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
+MERGED from [dev.rikka.shizuku:provider:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/d173f9cc71fa4fd6427c0b763cacfe60/transformed/provider-13.1.5/AndroidManifest.xml:6:5-44
+MERGED from [dev.rikka.shizuku:provider:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/d173f9cc71fa4fd6427c0b763cacfe60/transformed/provider-13.1.5/AndroidManifest.xml:6:5-44
+MERGED from [dev.rikka.shizuku:api:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/7ad627d53496b67096fd17641a2b4206/transformed/api-13.1.5/AndroidManifest.xml:5:5-44
+MERGED from [dev.rikka.shizuku:api:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/7ad627d53496b67096fd17641a2b4206/transformed/api-13.1.5/AndroidManifest.xml:5:5-44
 MERGED from [androidx.cardview:cardview:1.0.0] /home/yash-gajjar/.gradle/caches/transforms-3/9f1af55eb32bac2ced10c9cbf4e05c71/transformed/cardview-1.0.0/AndroidManifest.xml:20:5-44
 MERGED from [androidx.cardview:cardview:1.0.0] /home/yash-gajjar/.gradle/caches/transforms-3/9f1af55eb32bac2ced10c9cbf4e05c71/transformed/cardview-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [dev.rikka.shizuku:shared:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/fe9c2c3a0ea114fee874a881867ca57e/transformed/shared-13.1.5/AndroidManifest.xml:5:5-44
+MERGED from [dev.rikka.shizuku:shared:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/fe9c2c3a0ea114fee874a881867ca57e/transformed/shared-13.1.5/AndroidManifest.xml:5:5-44
 MERGED from [androidx.interpolator:interpolator:1.0.0] /home/yash-gajjar/.gradle/caches/transforms-3/cf2147eee303ad37a5b4d411fc5867ad/transformed/interpolator-1.0.0/AndroidManifest.xml:20:5-44
 MERGED from [androidx.interpolator:interpolator:1.0.0] /home/yash-gajjar/.gradle/caches/transforms-3/cf2147eee303ad37a5b4d411fc5867ad/transformed/interpolator-1.0.0/AndroidManifest.xml:20:5-44
 MERGED from [androidx.arch.core:core-runtime:2.2.0] /home/yash-gajjar/.gradle/caches/transforms-3/62f2e247b5bc8a85ef3e601c03ae69be/transformed/core-runtime-2.2.0/AndroidManifest.xml:20:5-44
@@ -441,6 +490,8 @@ MERGED from [androidx.localbroadcastmanager:localbroadcastmanager:1.0.0] /home/y
 MERGED from [androidx.localbroadcastmanager:localbroadcastmanager:1.0.0] /home/yash-gajjar/.gradle/caches/transforms-3/52477ab0400915ec4ffa85dd6e75c631/transformed/localbroadcastmanager-1.0.0/AndroidManifest.xml:20:5-44
 MERGED from [androidx.print:print:1.0.0] /home/yash-gajjar/.gradle/caches/transforms-3/22988e4bc51e284d9d8b13e6c6b20885/transformed/print-1.0.0/AndroidManifest.xml:20:5-44
 MERGED from [androidx.print:print:1.0.0] /home/yash-gajjar/.gradle/caches/transforms-3/22988e4bc51e284d9d8b13e6c6b20885/transformed/print-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [dev.rikka.shizuku:aidl:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/76f2cd2ba1648619d7a7b52177d9f3ec/transformed/aidl-13.1.5/AndroidManifest.xml:5:5-44
+MERGED from [dev.rikka.shizuku:aidl:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/76f2cd2ba1648619d7a7b52177d9f3ec/transformed/aidl-13.1.5/AndroidManifest.xml:5:5-44
 	android:targetSdkVersion
 		INJECTED from /home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml
 	android:minSdkVersion
@@ -499,6 +550,16 @@ uses-permission#com.prismshield.adblocker.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSI
 ADDED from [androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transforms-3/5ec00c4fb0e8e68829108255c8aaf5e7/transformed/core-1.12.0/AndroidManifest.xml:26:5-97
 	android:name
 		ADDED from [androidx.core:core:1.12.0] /home/yash-gajjar/.gradle/caches/transforms-3/5ec00c4fb0e8e68829108255c8aaf5e7/transformed/core-1.12.0/AndroidManifest.xml:26:22-94
+uses-permission#moe.shizuku.manager.permission.API_V23
+ADDED from [dev.rikka.shizuku:provider:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/d173f9cc71fa4fd6427c0b763cacfe60/transformed/provider-13.1.5/AndroidManifest.xml:8:5-78
+	android:name
+		ADDED from [dev.rikka.shizuku:provider:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/d173f9cc71fa4fd6427c0b763cacfe60/transformed/provider-13.1.5/AndroidManifest.xml:8:22-75
+meta-data#moe.shizuku.client.V3_SUPPORT
+ADDED from [dev.rikka.shizuku:provider:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/d173f9cc71fa4fd6427c0b763cacfe60/transformed/provider-13.1.5/AndroidManifest.xml:11:9-13:36
+	android:value
+		ADDED from [dev.rikka.shizuku:provider:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/d173f9cc71fa4fd6427c0b763cacfe60/transformed/provider-13.1.5/AndroidManifest.xml:13:13-33
+	android:name
+		ADDED from [dev.rikka.shizuku:provider:13.1.5] /home/yash-gajjar/.gradle/caches/transforms-3/d173f9cc71fa4fd6427c0b763cacfe60/transformed/provider-13.1.5/AndroidManifest.xml:12:13-57
 meta-data#androidx.profileinstaller.ProfileInstallerInitializer
 ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/yash-gajjar/.gradle/caches/transforms-3/7017065f8bb5118e3da927edc9fa9a12/transformed/profileinstaller-1.3.0/AndroidManifest.xml:29:13-31:52
 	android:value
