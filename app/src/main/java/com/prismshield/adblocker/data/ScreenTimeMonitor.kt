@@ -2,6 +2,7 @@ package com.prismshield.adblocker.data
 
 import android.app.AppOpsManager
 import android.app.admin.DevicePolicyManager
+import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
@@ -23,11 +24,24 @@ data class PhoneScreenTimeSnapshot(
     val hasUsagePermission: Boolean = false,
     val hasOverlayPermission: Boolean = false,
     val hasDeviceAdmin: Boolean = false,
-    val topUsedApps: List<AppUsageEntry> = emptyList()
+    val topUsedApps: List<AppUsageEntry> = emptyList(),
+    val perAppSecondsToday: Map<String, Long> = emptyMap(),
+    val currentForegroundPackage: String? = null
+)
+
+data class AppTimeLimitRule(
+    val packageName: String,
+    val appName: String,
+    val limitMinutes: Int,
+    val extraGrantedSecondsToday: Int = 0,
+    val dayKey: String = "",
+    val unlockedForToday: Boolean = false,
+    val enabled: Boolean = true
 )
 
 data class ScreenTimeEvaluation(
     val effectiveUsedSeconds: Int,
+    val effectiveLimitSeconds: Int = 0,
     val isLimitReached: Boolean,
     val isBypassActive: Boolean,
     val bypassRemainingSeconds: Long
@@ -58,10 +72,48 @@ object ScreenTimeMonitor {
 
         return ScreenTimeEvaluation(
             effectiveUsedSeconds = effectiveUsed,
+            effectiveLimitSeconds = limitSec,
             isLimitReached = reached,
             isBypassActive = isBypass,
             bypassRemainingSeconds = bypassRemainingSec
         )
+    }
+
+    /**
+     * Extension-based evaluator that NEVER resets the user's real cumulative OS phone screen time
+     * back to 0 on unlock — instead, unlocks/breaks add extra allowed seconds to today's limit.
+     */
+    fun evaluateScreenTimeWithExtension(
+        rawTotalTodaySeconds: Int,
+        baseLimitMinutes: Int,
+        extraGrantedSecondsToday: Int,
+        bypassUntilMs: Long,
+        nowMs: Long
+    ): ScreenTimeEvaluation {
+        val realUsed = rawTotalTodaySeconds.coerceAtLeast(0)
+        val totalAllowed = (baseLimitMinutes.coerceAtLeast(1) * 60) + extraGrantedSecondsToday.coerceAtLeast(0)
+        val bypassRemainingSec = if (bypassUntilMs > nowMs) {
+            ((bypassUntilMs - nowMs) / 1000L).coerceAtLeast(1L)
+        } else 0L
+        val isBypass = bypassRemainingSec > 0L
+        val reached = !isBypass && realUsed >= totalAllowed
+
+        return ScreenTimeEvaluation(
+            effectiveUsedSeconds = realUsed,
+            effectiveLimitSeconds = totalAllowed,
+            isLimitReached = reached,
+            isBypassActive = isBypass,
+            bypassRemainingSeconds = bypassRemainingSec
+        )
+    }
+
+    fun isPerAppLimitExceeded(
+        usedSecondsToday: Long,
+        rule: AppTimeLimitRule
+    ): Boolean {
+        if (!rule.enabled || rule.unlockedForToday) return false
+        val allowedSec = (rule.limitMinutes.coerceAtLeast(1) * 60L) + rule.extraGrantedSecondsToday.coerceAtLeast(0)
+        return usedSecondsToday >= allowedSec
     }
 
     fun hasUsageAccess(context: Context): Boolean {
@@ -179,6 +231,7 @@ object ScreenTimeMonitor {
             }
 
             val totalSeconds = aggregated.values.sum() / 1000L
+            val perAppSeconds = aggregated.mapValues { it.value / 1000L }
             val topApps = aggregated.entries
                 .sortedByDescending { it.value }
                 .take(8)
@@ -194,12 +247,16 @@ object ScreenTimeMonitor {
                     )
                 }
 
+            val currentFg = queryRecentForegroundPackage(usm, endMs)
+
             PhoneScreenTimeSnapshot(
                 totalPhoneSecondsToday = totalSeconds,
                 hasUsagePermission = true,
                 hasOverlayPermission = hasOverlay,
                 hasDeviceAdmin = hasAdmin,
-                topUsedApps = topApps
+                topUsedApps = topApps,
+                perAppSecondsToday = perAppSeconds,
+                currentForegroundPackage = currentFg
             )
         } catch (_: Throwable) {
             PhoneScreenTimeSnapshot(
@@ -209,5 +266,25 @@ object ScreenTimeMonitor {
                 hasDeviceAdmin = hasAdmin
             )
         }
+    }
+
+    private fun queryRecentForegroundPackage(usm: UsageStatsManager, nowMs: Long): String? {
+        return runCatching {
+            val events = usm.queryEvents(nowMs - 180_000L, nowMs) ?: return null
+            val ev = UsageEvents.Event()
+            var lastPkg: String? = null
+            var lastTs = 0L
+            while (events.hasNextEvent()) {
+                events.getNextEvent(ev)
+                @Suppress("DEPRECATION")
+                val isForeground = ev.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND ||
+                    (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && ev.eventType == UsageEvents.Event.ACTIVITY_RESUMED)
+                if (isForeground && ev.timeStamp >= lastTs && !ev.packageName.isNullOrBlank()) {
+                    lastTs = ev.timeStamp
+                    lastPkg = ev.packageName
+                }
+            }
+            lastPkg
+        }.getOrNull()
     }
 }

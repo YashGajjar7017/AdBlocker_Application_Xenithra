@@ -1,5 +1,6 @@
 package com.prismshield.adblocker
 
+import com.prismshield.adblocker.data.AppTimeLimitRule
 import com.prismshield.adblocker.data.CalendarJournalEntry
 import com.prismshield.adblocker.data.JournalEntryType
 import com.prismshield.adblocker.data.ScreenTimeMonitor
@@ -117,5 +118,65 @@ class ScreenTimeAndPlannerTest {
         )
         assertEquals("Shield Event", event.type.label)
         assertEquals("Shield Activated", event.title)
+    }
+
+    @Test
+    fun `screen time extension preserves real cumulative device total without resetting to zero`() {
+        val now = 1_700_000_000_000L
+        // User has 2700s (45m) real phone usage on a 45m limit
+        val atLimit = ScreenTimeMonitor.evaluateScreenTimeWithExtension(
+            rawTotalTodaySeconds = 2700,
+            baseLimitMinutes = 45,
+            extraGrantedSecondsToday = 0,
+            bypassUntilMs = 0L,
+            nowMs = now
+        )
+        assertEquals(2700, atLimit.effectiveUsedSeconds)
+        assertTrue(atLimit.isLimitReached)
+
+        // After unlock grants +15m (900s), real used remains 2700s and limit increases to 3600s
+        val extended = ScreenTimeMonitor.evaluateScreenTimeWithExtension(
+            rawTotalTodaySeconds = 2700,
+            baseLimitMinutes = 45,
+            extraGrantedSecondsToday = 900,
+            bypassUntilMs = now + 900_000L,
+            nowMs = now + 60_000L
+        )
+        assertEquals(2700, extended.effectiveUsedSeconds)
+        assertEquals(3600, extended.effectiveLimitSeconds)
+        assertFalse(extended.isLimitReached)
+
+        // When usage reaches 3600s after bypass ends, it locks again
+        val overExtended = ScreenTimeMonitor.evaluateScreenTimeWithExtension(
+            rawTotalTodaySeconds = 3600,
+            baseLimitMinutes = 45,
+            extraGrantedSecondsToday = 900,
+            bypassUntilMs = now + 900_000L,
+            nowMs = now + 1_000_000L
+        )
+        assertEquals(3600, overExtended.effectiveUsedSeconds)
+        assertTrue(overExtended.isLimitReached)
+    }
+
+    @Test
+    fun `per app time limit detects exceeded apps and unlocks after extension`() {
+        val rule = AppTimeLimitRule(
+            packageName = "com.google.android.youtube",
+            appName = "YouTube",
+            limitMinutes = 15,
+            extraGrantedSecondsToday = 0,
+            dayKey = "2026-12-08",
+            unlockedForToday = false,
+            enabled = true
+        )
+        assertFalse(ScreenTimeMonitor.isPerAppLimitExceeded(899L, rule))
+        assertTrue(ScreenTimeMonitor.isPerAppLimitExceeded(900L, rule))
+
+        val extendedRule = rule.copy(extraGrantedSecondsToday = 900) // +15m
+        assertFalse(ScreenTimeMonitor.isPerAppLimitExceeded(1200L, extendedRule))
+        assertTrue(ScreenTimeMonitor.isPerAppLimitExceeded(1800L, extendedRule))
+
+        val unlockedRule = rule.copy(unlockedForToday = true)
+        assertFalse(ScreenTimeMonitor.isPerAppLimitExceeded(9999L, unlockedRule))
     }
 }

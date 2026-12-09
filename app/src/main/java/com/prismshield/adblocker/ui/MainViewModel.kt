@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.prismshield.adblocker.PrismShieldApp
 import com.prismshield.adblocker.data.AppBypassItem
+import com.prismshield.adblocker.data.AppTimeLimitRule
 import com.prismshield.adblocker.data.BlockEngine
 import com.prismshield.adblocker.data.DeviceStorageSummary
 import com.prismshield.adblocker.data.DnsProvider
@@ -58,6 +59,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         VERIFY_TO_DEACTIVATE_SHIELD,
         VERIFY_TO_PAUSE_SHIELD,
         VERIFY_TO_UNLOCK_SCREEN_TIME,
+        VERIFY_3X_TO_UNLOCK_APP,
         CHANGE_PIN
     }
 
@@ -114,6 +116,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _ytPinDialogMode = MutableStateFlow<YtPinDialogMode?>(null)
     val ytPinDialogMode: StateFlow<YtPinDialogMode?> = _ytPinDialogMode.asStateFlow()
+
+    private val _pendingUnlockAppRule = MutableStateFlow<AppTimeLimitRule?>(null)
+    val pendingUnlockAppRule: StateFlow<AppTimeLimitRule?> = _pendingUnlockAppRule.asStateFlow()
 
     init {
         loadInstalledApps()
@@ -273,13 +278,40 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 repository.unlockScreenTimeWithPin(extraBypassMinutes)
                 showBanner(
                     if (extraBypassMinutes <= 0) "Screen Time disabled for today"
-                    else "Unlocked! +${extraBypassMinutes}m bypass timer active"
+                    else "Extended +${extraBypassMinutes}m • Real device usage kept"
                 )
+            }
+            YtPinDialogMode.VERIFY_3X_TO_UNLOCK_APP -> {
+                val targetPkg = _pendingUnlockAppRule.value?.packageName
+                    ?: repository.blockedAppRule.value?.packageName
+                if (!targetPkg.isNullOrBlank()) {
+                    repository.unlockBlockedAppWith3xPin(targetPkg, extraBypassMinutes)
+                    showBanner(
+                        if (extraBypassMinutes <= 0) "App unlocked for today"
+                        else "App unlocked (+${extraBypassMinutes}m) after 3x PIN check"
+                    )
+                }
+                _pendingUnlockAppRule.value = null
             }
             else -> {}
         }
         _ytPinDialogMode.value = null
         return null
+    }
+
+    fun verifyPinMatchesSaved(pin: String): Boolean {
+        return com.prismshield.adblocker.data.PreferencesRepository.isValidTenDigitPin(pin) &&
+            repository.verifyYtPin(pin)
+    }
+
+    fun requestUnlockBlockedAppWith3xPin(rule: AppTimeLimitRule) {
+        _pendingUnlockAppRule.value = rule
+        if (repository.hasYtPin.value) {
+            _ytPinDialogMode.value = YtPinDialogMode.VERIFY_3X_TO_UNLOCK_APP
+        } else {
+            _ytPinDialogMode.value = YtPinDialogMode.SETUP_SHIELD_PIN
+            showBanner("Set a 10-digit PIN first to lock/unlock apps")
+        }
     }
 
     fun triggerBlackholeTest() {

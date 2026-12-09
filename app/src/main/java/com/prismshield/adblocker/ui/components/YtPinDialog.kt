@@ -49,20 +49,25 @@ fun YtFocusPinDialog(
     onDismiss: () -> Unit,
     onSetupPin: (pin: String, confirm: String, enableYtVideos: Boolean) -> String?,
     onVerifyPin: (pin: String, mode: YtPinDialogMode, extraBypassMinutes: Int) -> String?,
-    onChangePin: (currentPin: String, newPin: String) -> String?
+    onChangePin: (currentPin: String, newPin: String) -> String?,
+    onCheckPinMatch: (pin: String) -> Boolean = { true }
 ) {
     var pin1 by remember(mode) { mutableStateOf("") }
     var pin2 by remember(mode) { mutableStateOf("") }
     var showDigits by remember(mode) { mutableStateOf(false) }
     var errorMsg by remember(mode) { mutableStateOf<String?>(null) }
     var selectedBypassMin by remember(mode) { mutableIntStateOf(15) }
+    var verifyStep by remember(mode) { mutableIntStateOf(1) }
+    var firstVerifiedPin by remember(mode) { mutableStateOf("") }
 
     val isSetup = mode == YtPinDialogMode.SETUP_TO_ENABLE_YT || mode == YtPinDialogMode.SETUP_SHIELD_PIN
+    val is3xAppUnlock = mode == YtPinDialogMode.VERIFY_3X_TO_UNLOCK_APP
     val isVerify = mode == YtPinDialogMode.VERIFY_TO_DISABLE_YT ||
         mode == YtPinDialogMode.VERIFY_TO_DISABLE_SHORTS ||
         mode == YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD ||
         mode == YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD ||
-        mode == YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME
+        mode == YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME ||
+        is3xAppUnlock
 
     val title = when (mode) {
         YtPinDialogMode.SETUP_TO_ENABLE_YT -> "Set 10-Digit Security PIN"
@@ -71,7 +76,8 @@ fun YtFocusPinDialog(
         YtPinDialogMode.VERIFY_TO_DISABLE_SHORTS -> "Disable Shorts Blocker"
         YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD -> "Deactivate Shield"
         YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD -> "Pause Shield"
-        YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME -> "Unlock Screen Time"
+        YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME -> "Extend Screen Time"
+        YtPinDialogMode.VERIFY_3X_TO_UNLOCK_APP -> "3x PIN Verification ($verifyStep/3)"
         YtPinDialogMode.CHANGE_PIN -> "Change 10-Digit PIN"
     }
 
@@ -79,7 +85,7 @@ fun YtFocusPinDialog(
         YtPinDialogMode.SETUP_TO_ENABLE_YT ->
             "This 10-digit PIN locks both the main Shield deactivation/pause and YouTube Blocker."
         YtPinDialogMode.SETUP_SHIELD_PIN ->
-            "Create a 10-digit PIN required whenever anyone tries to deactivate or pause the Shield."
+            "Create a 10-digit PIN required whenever anyone tries to deactivate Shield or unlock apps."
         YtPinDialogMode.VERIFY_TO_DISABLE_YT ->
             "Enter your 10-digit Security PIN to disable YouTube Blocker."
         YtPinDialogMode.VERIFY_TO_DISABLE_SHORTS ->
@@ -89,7 +95,12 @@ fun YtFocusPinDialog(
         YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD ->
             "Shield Lock is active. Enter your 10-digit Security PIN to pause background protection."
         YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME ->
-            "Enter your 10-digit Security PIN to end the Screen Time Blackhole break early."
+            "Enter your 10-digit Security PIN to add extra phone access without resetting today's device timer."
+        YtPinDialogMode.VERIFY_3X_TO_UNLOCK_APP -> when (verifyStep) {
+            1 -> "App limit reached. Enter your 10-digit PIN (Attempt 1 of 3)."
+            2 -> "Confirmed 1/3. Re-enter the exact same 10-digit PIN (Attempt 2 of 3)."
+            else -> "Confirmed 2/3. Enter the same 10-digit PIN one final time (Attempt 3 of 3) to unlock."
+        }
         YtPinDialogMode.CHANGE_PIN ->
             "Enter your current 10-digit PIN and confirm a new 10-digit PIN."
     }
@@ -110,6 +121,12 @@ fun YtFocusPinDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (is3xAppUnlock) {
+                    PrismBadge(
+                        text = "ATTEMPT $verifyStep OF 3 REQUIRED",
+                        accent = if (verifyStep == 3) PrismColors.SuccessGreen else PrismColors.WarningAmber
+                    )
+                }
                 Text(subtitle, fontSize = 13.sp, color = PrismColors.TextSecondary, lineHeight = 18.sp)
 
                 OutlinedTextField(
@@ -121,6 +138,7 @@ fun YtFocusPinDialog(
                     label = {
                         Text(
                             if (mode == YtPinDialogMode.CHANGE_PIN) "Current 10-digit PIN (${pin1.length}/10)"
+                            else if (is3xAppUnlock) "Pass $verifyStep/3 • 10-digit PIN (${pin1.length}/10)"
                             else "10-digit PIN (${pin1.length}/10)"
                         )
                     },
@@ -162,9 +180,9 @@ fun YtFocusPinDialog(
                     )
                 }
 
-                if (mode == YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME) {
+                if (mode == YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME || is3xAppUnlock) {
                     Text(
-                        text = "Extend Bypass Time After Unlock:",
+                        text = if (is3xAppUnlock) "Extra App Time After 3/3 Unlock:" else "Extend Phone Access After Unlock:",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = PrismColors.TextPrimary
@@ -178,7 +196,7 @@ fun YtFocusPinDialog(
                             15 to "+15m",
                             30 to "+30m",
                             60 to "+60m",
-                            0 to "Disable"
+                            0 to if (is3xAppUnlock) "Unlock Today" else "Disable"
                         ).forEach { (mins, lbl) ->
                             FilterChip(
                                 selected = selectedBypassMin == mins,
@@ -207,10 +225,44 @@ fun YtFocusPinDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    errorMsg = when {
-                        isSetup -> onSetupPin(pin1, pin2, mode == YtPinDialogMode.SETUP_TO_ENABLE_YT)
-                        isVerify -> onVerifyPin(pin1, mode, selectedBypassMin)
-                        else -> onChangePin(pin1, pin2)
+                    if (is3xAppUnlock) {
+                        if (pin1.length != 10 || !onCheckPinMatch(pin1)) {
+                            verifyStep = 1
+                            firstVerifiedPin = ""
+                            pin1 = ""
+                            errorMsg = "Incorrect 10-digit PIN — reset to Attempt 1/3"
+                        } else if (verifyStep == 1) {
+                            firstVerifiedPin = pin1
+                            pin1 = ""
+                            verifyStep = 2
+                            errorMsg = null
+                        } else if (verifyStep == 2) {
+                            if (pin1 != firstVerifiedPin) {
+                                verifyStep = 1
+                                firstVerifiedPin = ""
+                                pin1 = ""
+                                errorMsg = "PIN did not match previous entry — reset to 1/3"
+                            } else {
+                                pin1 = ""
+                                verifyStep = 3
+                                errorMsg = null
+                            }
+                        } else {
+                            if (pin1 != firstVerifiedPin) {
+                                verifyStep = 1
+                                firstVerifiedPin = ""
+                                pin1 = ""
+                                errorMsg = "PIN did not match — reset to Attempt 1/3"
+                            } else {
+                                errorMsg = onVerifyPin(pin1, mode, selectedBypassMin)
+                            }
+                        }
+                    } else {
+                        errorMsg = when {
+                            isSetup -> onSetupPin(pin1, pin2, mode == YtPinDialogMode.SETUP_TO_ENABLE_YT)
+                            isVerify -> onVerifyPin(pin1, mode, selectedBypassMin)
+                            else -> onChangePin(pin1, pin2)
+                        }
                     }
                 },
                 shape = RoundedCornerShape(12.dp),
@@ -227,7 +279,8 @@ fun YtFocusPinDialog(
                         YtPinDialogMode.VERIFY_TO_DISABLE_SHORTS -> "Disable"
                         YtPinDialogMode.VERIFY_TO_DEACTIVATE_SHIELD -> "Deactivate"
                         YtPinDialogMode.VERIFY_TO_PAUSE_SHIELD -> "Pause"
-                        YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME -> "Unlock"
+                        YtPinDialogMode.VERIFY_TO_UNLOCK_SCREEN_TIME -> "Extend"
+                        YtPinDialogMode.VERIFY_3X_TO_UNLOCK_APP -> if (verifyStep < 3) "Verify ($verifyStep/3)" else "Unlock App"
                         YtPinDialogMode.CHANGE_PIN -> "Update PIN"
                     },
                     fontWeight = FontWeight.SemiBold

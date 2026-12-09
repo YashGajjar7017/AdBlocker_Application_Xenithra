@@ -1,6 +1,7 @@
 package com.prismshield.adblocker.ui.screens
 
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -83,6 +84,7 @@ fun DashboardScreen(
     val useDoh by repo.useDoh.collectAsState()
     val blockYtShorts by repo.blockYtShorts.collectAsState()
     val blockYtVideos by repo.blockYtVideos.collectAsState()
+    val autoSkipYtAds by repo.autoSkipYtAds.collectAsState()
     val hasPin by repo.hasYtPin.collectAsState()
     val pinLockEnabled by repo.shieldPinLockEnabled.collectAsState()
     val bundled500kEnabled by repo.bundled500kEnabled.collectAsState()
@@ -386,15 +388,84 @@ fun DashboardScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                OutlinedButton(
-                    onClick = {
-                        runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
+                // Auto-Skip In-App YouTube Ads (Accessibility Guard)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0x10FFFFFF))
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Enable Accessibility Shorts Guard (For Official YouTube App)", fontSize = 11.sp, color = PrismColors.AccentBlue)
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                        Text("Auto-Skip YouTube Video Ads", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = PrismColors.TextPrimary)
+                        Text(
+                            if (autoSkipYtAds) "ON • Auto-taps Skip Ad inside official YouTube app"
+                            else "Toggle ON to auto-skip YouTube ads via Accessibility",
+                            fontSize = 11.sp,
+                            color = if (autoSkipYtAds) PrismColors.SuccessGreen else PrismColors.TextSecondary
+                        )
+                    }
+                    Switch(
+                        checked = autoSkipYtAds,
+                        onCheckedChange = { repo.setAutoSkipYtAds(it) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = PrismColors.SuccessGreen
+                        )
+                    )
                 }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            val braveIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://m.youtube.com")).apply {
+                                setPackage("com.brave.browser")
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            val opened = runCatching {
+                                context.startActivity(braveIntent)
+                                true
+                            }.getOrDefault(false)
+                            if (!opened) {
+                                val fallback = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.brave.browser"))
+                                runCatching { context.startActivity(fallback) }
+                                viewModel.showBanner("Install Brave to stream YouTube with 0 video ads")
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PrismColors.WarningAmber.copy(alpha = 0.22f),
+                            contentColor = PrismColors.WarningAmber
+                        )
+                    ) {
+                        Text("Ad-Free YT in Brave", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Accessibility Guard", fontSize = 11.sp, color = PrismColors.AccentBlue, maxLines = 1)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Note: Google's YouTube app serves video ads over the same encrypted googlevideo.com video stream, so DNS alone cannot strip them — enable Accessibility Guard above to auto-skip or open YouTube in Brave for 100% ad-free playback.",
+                    fontSize = 10.5.sp,
+                    color = PrismColors.TextMuted,
+                    lineHeight = 14.5.sp
+                )
             }
         }
 

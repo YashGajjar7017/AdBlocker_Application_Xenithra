@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,14 +24,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -38,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -54,6 +61,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.prismshield.adblocker.data.AppTimeLimitRule
+import com.prismshield.adblocker.data.ScreenTimeMonitor
 import com.prismshield.adblocker.ui.MainViewModel
 import com.prismshield.adblocker.ui.components.GlassyPrismCard
 import com.prismshield.adblocker.ui.components.PrismBadge
@@ -68,18 +77,23 @@ fun ScreenTimeScreen(viewModel: MainViewModel) {
     val limitMin by repo.screenTimeLimitMinutes.collectAsState()
     val breakMin by repo.screenTimeBreakMinutes.collectAsState()
     val usedSec by repo.screenTimeUsedSeconds.collectAsState()
+    val extraSecToday by repo.screenTimeExtraSecondsToday.collectAsState()
     val bypassUntilMs by repo.screenTimeBypassUntilMs.collectAsState()
     val snapshot by repo.phoneScreenTimeSnapshot.collectAsState()
+    val appLimits by repo.appTimeLimits.collectAsState()
+    val installedApps by viewModel.installedApps.collectAsState()
 
     var customLimitInput by remember(limitMin) { mutableStateOf(limitMin.toString()) }
     var customBreakInput by remember(breakMin) { mutableStateOf(breakMin.toString()) }
+    var showAddAppLimitDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.refreshScreenTimeNow()
     }
 
-    val limitSec = (limitMin * 60).coerceAtLeast(1)
-    val usedRatio = (usedSec.toFloat() / limitSec.toFloat()).coerceIn(0f, 1f)
+    val effectiveLimitSec = ((limitMin * 60) + extraSecToday).coerceAtLeast(1)
+    val effectiveLimitMin = effectiveLimitSec / 60
+    val usedRatio = (usedSec.toFloat() / effectiveLimitSec.toFloat()).coerceIn(0f, 1f)
     val usedHours = usedSec / 3600
     val usedMins = (usedSec % 3600) / 60
 
@@ -158,7 +172,11 @@ fun ScreenTimeScreen(viewModel: MainViewModel) {
                         color = PrismColors.TextPrimary
                     )
                     Text(
-                        text = "of ${limitMin}m limit • Break ${breakMin}m",
+                        text = if (extraSecToday > 0) {
+                            "of ${effectiveLimitMin}m (${limitMin}m + ${extraSecToday / 60}m ext) • Break ${breakMin}m"
+                        } else {
+                            "of ${limitMin}m limit • Break ${breakMin}m"
+                        },
                         fontSize = 12.sp,
                         color = PrismColors.AccentBlue
                     )
@@ -211,12 +229,12 @@ fun ScreenTimeScreen(viewModel: MainViewModel) {
                     OutlinedButton(
                         onClick = {
                             repo.resetScreenTimeUsageAndLock()
-                            viewModel.showBanner("Timer reset")
+                            viewModel.showBanner("Extended +15m (real device usage preserved)")
                         },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Reset Timer", fontSize = 12.sp, color = PrismColors.TextSecondary)
+                        Text("+15m Access", fontSize = 12.sp, color = PrismColors.TextSecondary)
                     }
                 }
             }
@@ -352,6 +370,108 @@ fun ScreenTimeScreen(viewModel: MainViewModel) {
             }
         }
 
+        // Per-App Time Limits (Blocks App & Requires 3x Same 10-Digit PIN)
+        item {
+            GlassyPrismCard(highlighted = appLimits.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text("Per-App Time Guard (3x PIN)", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = PrismColors.TextPrimary)
+                        Text("Blocks a specific app once exceeded • Requires 3x same 10-digit PIN to unlock", fontSize = 11.sp, color = PrismColors.TextSecondary)
+                    }
+                    Button(
+                        onClick = { showAddAppLimitDialog = true },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = PrismColors.AccentBlue)
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Add App", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+
+        if (appLimits.isNotEmpty()) {
+            val safeLimits = appLimits.distinctBy { it.packageName }
+            items(safeLimits, key = { "limit-${it.packageName}" }) { rule ->
+                val usedAppSec = snapshot.perAppSecondsToday[rule.packageName] ?: 0L
+                val allowedSec = (rule.limitMinutes * 60L) + rule.extraGrantedSecondsToday
+                val exceeded = ScreenTimeMonitor.isPerAppLimitExceeded(usedAppSec, rule)
+
+                GlassyPrismCard(
+                    cornerRadius = 16.dp,
+                    highlighted = exceeded,
+                    contentPadding = PaddingValues(13.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(rule.appName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = PrismColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                "${usedAppSec / 60}m / ${allowedSec / 60}m today • ${rule.packageName}",
+                                fontSize = 10.5.sp,
+                                color = if (exceeded) PrismColors.DangerRed else PrismColors.TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        PrismBadge(
+                            text = when {
+                                !rule.enabled -> "PAUSED"
+                                rule.unlockedForToday -> "UNLOCKED"
+                                exceeded -> "BLOCKED"
+                                else -> "GUARDED"
+                            },
+                            accent = when {
+                                !rule.enabled -> PrismColors.TextMuted
+                                rule.unlockedForToday -> PrismColors.SuccessGreen
+                                exceeded -> PrismColors.DangerRed
+                                else -> PrismColors.AccentBlue
+                            }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { (usedAppSec.toFloat() / allowedSec.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp)),
+                        color = if (exceeded) PrismColors.DangerRed else PrismColors.AccentBlue,
+                        trackColor = Color(0x1FFFFFFF)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (exceeded) {
+                                OutlinedButton(onClick = { viewModel.requestUnlockBlockedAppWith3xPin(rule) }) {
+                                    Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(13.dp), tint = PrismColors.AccentBlue)
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Unlock (3x PIN)", fontSize = 11.sp, color = PrismColors.AccentBlue)
+                                }
+                            }
+                            IconButton(onClick = { repo.deleteAppTimeLimit(rule.packageName) }) {
+                                Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = PrismColors.TextMuted, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                        Switch(
+                            checked = rule.enabled,
+                            onCheckedChange = { repo.toggleAppTimeLimitEnabled(rule.packageName, it) }
+                        )
+                    }
+                }
+            }
+        }
+
         // Top Used Apps Today
         if (snapshot.topUsedApps.isNotEmpty()) {
             item {
@@ -397,6 +517,97 @@ fun ScreenTimeScreen(viewModel: MainViewModel) {
             }
         }
     }
+
+    if (showAddAppLimitDialog) {
+        AddAppTimeLimitDialog(
+            installedApps = installedApps.map { it.packageName to it.appName },
+            onDismiss = { showAddAppLimitDialog = false },
+            onSave = { pkg, name, mins ->
+                repo.upsertAppTimeLimit(pkg, name, mins)
+                showAddAppLimitDialog = false
+                viewModel.showBanner("Set ${mins}m limit for $name")
+            }
+        )
+    }
+}
+
+@Composable
+private fun AddAppTimeLimitDialog(
+    installedApps: List<Pair<String, String>>,
+    onDismiss: () -> Unit,
+    onSave: (packageName: String, appName: String, limitMinutes: Int) -> Unit
+) {
+    var search by remember { mutableStateOf("") }
+    var selectedPkg by remember { mutableStateOf(installedApps.firstOrNull()?.first ?: "") }
+    var selectedName by remember { mutableStateOf(installedApps.firstOrNull()?.second ?: "") }
+    var minsInput by remember { mutableStateOf("15") }
+
+    val matching = remember(installedApps, search) {
+        val list = if (search.isBlank()) installedApps
+        else installedApps.filter { (p, n) ->
+            n.contains(search, ignoreCase = true) || p.contains(search, ignoreCase = true)
+        }
+        list.take(25)
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = PrismColors.ElevatedSurface,
+        titleContentColor = PrismColors.TextPrimary,
+        title = { Text("Add App Time Limit", fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = search,
+                    onValueChange = { search = it },
+                    label = { Text("Search app (YouTube, Instagram...)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().height(160.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    items(matching, key = { it.first }) { (pkg, name) ->
+                        val active = pkg == selectedPkg
+                        Surface(
+                            onClick = {
+                                selectedPkg = pkg
+                                selectedName = name
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (active) PrismColors.AccentBlue.copy(alpha = 0.22f) else Color(0x12FFFFFF)
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp)) {
+                                Text(name, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = PrismColors.TextPrimary)
+                                Text(pkg, fontSize = 10.sp, color = PrismColors.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = minsInput,
+                    onValueChange = { minsInput = it.filter { c -> c.isDigit() }.take(3) },
+                    label = { Text("Daily limit (minutes)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val m = (minsInput.toIntOrNull() ?: 15).coerceIn(1, 720)
+                    if (selectedPkg.isNotBlank()) {
+                        onSave(selectedPkg, selectedName.ifBlank { selectedPkg }, m)
+                    }
+                }
+            ) { Text("Save Limit") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
 }
 
 @Composable

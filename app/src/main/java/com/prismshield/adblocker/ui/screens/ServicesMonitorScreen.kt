@@ -43,6 +43,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -80,20 +81,29 @@ fun ServicesMonitorScreen(
 
     var showAddDialog by remember { mutableStateOf(false) }
     var editingRule by remember { mutableStateOf<ServiceWatchRule?>(null) }
-    var activeSubtab by remember(initialSubtab) { mutableIntStateOf(initialSubtab) } // 0 = Domains, 1 = Services, 2 = Logs
+    var activeSubtab by remember(initialSubtab) { mutableIntStateOf(initialSubtab.coerceIn(0, 4)) }
+    LaunchedEffect(initialSubtab) {
+        activeSubtab = initialSubtab.coerceIn(0, 4)
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Apple-style segmented pill: Domains | Services | Logs | Profile
+        // Unified Control Hub Switcher: Domains | Services | Logs | Planner | Profile
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 6.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(Color(0x16FFFFFF))
                 .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            listOf(0 to "Domains", 1 to "Services", 2 to "Logs", 3 to "Profile").forEach { (idx, label) ->
+            listOf(
+                0 to "Domains",
+                1 to "Services",
+                2 to "Logs",
+                4 to "Planner",
+                3 to "Profile"
+            ).forEach { (idx, label) ->
                 val active = activeSubtab == idx
                 Box(
                     modifier = Modifier
@@ -106,9 +116,11 @@ fun ServicesMonitorScreen(
                 ) {
                     Text(
                         text = label,
-                        fontSize = 11.5.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (active) PrismColors.AccentBlue else PrismColors.TextSecondary
+                        color = if (active) PrismColors.AccentBlue else PrismColors.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -124,6 +136,8 @@ fun ServicesMonitorScreen(
             LogsScreen(viewModel = viewModel)
         } else if (activeSubtab == 3) {
             ToolboxScreen(viewModel = viewModel)
+        } else if (activeSubtab == 4) {
+            PlannerScreen(viewModel = viewModel)
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),

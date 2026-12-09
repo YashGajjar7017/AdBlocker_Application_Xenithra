@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.prismshield.adblocker.data.DomainParserTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-08T14:01:26" hostname="yash-gajjar-Lenovo-E41-55" time="0.008">
+<testsuite name="com.prismshield.adblocker.data.DomainParserTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-08T14:26:30" hostname="yash-gajjar-Lenovo-E41-55" time="0.01">
   <properties/>
-  <testcase name="normalizes urls, hosts entries, wildcards, and adblock rules" classname="com.prismshield.adblocker.data.DomainParserTest" time="0.005"/>
+  <testcase name="normalizes urls, hosts entries, wildcards, and adblock rules" classname="com.prismshield.adblocker.data.DomainParserTest" time="0.006"/>
   <testcase name="bulk parse deduplicates, counts comments and invalid lines" classname="com.prismshield.adblocker.data.DomainParserTest" time="0.002"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

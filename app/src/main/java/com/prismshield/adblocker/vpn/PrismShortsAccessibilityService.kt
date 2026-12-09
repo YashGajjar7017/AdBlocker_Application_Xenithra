@@ -6,48 +6,101 @@ import android.view.accessibility.AccessibilityNodeInfo
 import com.prismshield.adblocker.PrismShieldApp
 
 /**
- * Watches the official YouTube app and mobile browsers when the user enables
- * the "Block YT Shorts" toggle, automatically exiting any Shorts player view
- * while leaving regular YouTube videos untouched.
+ * Multi-purpose Accessibility Guard:
+ * 1) Enforces Per-App Screen Time Limits (immediately blocks exceeded apps until 3x PIN unlock)
+ * 2) Auto-skips YouTube in-app video ads when "Auto-Skip YT Ads" is enabled
+ * 3) Blocks YouTube Shorts or full YouTube in official YT app & mobile browsers
  */
 class PrismShortsAccessibilityService : AccessibilityService() {
 
-    private var lastActionAtMs = 0L
+    private var lastNavActionAtMs = 0L
+    private var lastSkipClickAtMs = 0L
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val repo = runCatching { PrismShieldApp.instance.repository }.getOrNull() ?: return
-        if (!repo.blockYtShorts.value && !repo.blockYtVideos.value) return
-
         val pkg = event?.packageName?.toString() ?: return
-        val root = rootInActiveWindow ?: return
+        if (pkg == packageName || pkg == "com.android.systemui") return
 
         val now = System.currentTimeMillis()
-        if (now - lastActionAtMs < 700L) return
 
+        // 1. Per-App Time Limit Enforcement across ALL installed apps
+        val exceededRule = repo.findExceededRuleForPackage(pkg)
+        if (exceededRule != null) {
+            if (now - lastNavActionAtMs > 800L) {
+                lastNavActionAtMs = now
+                performGlobalAction(GLOBAL_ACTION_HOME)
+                repo.triggerBlockedAppLock(exceededRule)
+            }
+            return
+        }
+
+        val root = rootInActiveWindow ?: return
+
+        // 2. YouTube Guard (Block All YT, Block Shorts, Auto-Skip YT In-Video Ads)
         if (pkg == "com.google.android.youtube") {
             if (repo.blockYtVideos.value) {
-                lastActionAtMs = now
-                performGlobalAction(GLOBAL_ACTION_HOME)
+                if (now - lastNavActionAtMs > 700L) {
+                    lastNavActionAtMs = now
+                    performGlobalAction(GLOBAL_ACTION_HOME)
+                }
                 return
             }
             if (repo.blockYtShorts.value && isInsideYouTubeShorts(root)) {
-                lastActionAtMs = now
-                performGlobalAction(GLOBAL_ACTION_BACK)
+                if (now - lastNavActionAtMs > 700L) {
+                    lastNavActionAtMs = now
+                    performGlobalAction(GLOBAL_ACTION_BACK)
+                }
                 return
+            }
+            if (repo.autoSkipYtAds.value && now - lastSkipClickAtMs > 900L) {
+                if (tryClickSkipAdButton(root)) {
+                    lastSkipClickAtMs = now
+                }
             }
         } else if (pkg == "com.android.chrome" || pkg == "com.brave.browser" || pkg == "org.mozilla.firefox") {
             val urlText = findUrlBarText(root)?.lowercase() ?: return
+            if (now - lastNavActionAtMs < 700L) return
             if (repo.blockYtShorts.value && (urlText.contains("youtube.com/shorts") || urlText.contains("/shorts/"))) {
-                lastActionAtMs = now
+                lastNavActionAtMs = now
                 performGlobalAction(GLOBAL_ACTION_BACK)
             } else if (repo.blockYtVideos.value && (urlText.contains("youtube.com") || urlText.contains("youtu.be"))) {
-                lastActionAtMs = now
+                lastNavActionAtMs = now
                 performGlobalAction(GLOBAL_ACTION_BACK)
             }
         }
     }
 
     override fun onInterrupt() {
+    }
+
+    private fun tryClickSkipAdButton(root: AccessibilityNodeInfo): Boolean {
+        val skipIds = listOf(
+            "com.google.android.youtube:id/skip_ad_button",
+            "com.google.android.youtube:id/skip_ad_button_container",
+            "com.google.android.youtube:id/modern_skip_ad_button",
+            "com.google.android.youtube:id/skip_ad_text"
+        )
+        for (id in skipIds) {
+            val nodes = runCatching { root.findAccessibilityNodeInfosByViewId(id) }.getOrNull()
+            val target = nodes?.firstOrNull { it.isVisibleToUser && it.isClickable }
+                ?: nodes?.firstOrNull { it.isVisibleToUser }?.parent
+            if (target != null && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                return true
+            }
+        }
+        val byText = runCatching { root.findAccessibilityNodeInfosByText("Skip") }.getOrNull().orEmpty()
+        for (node in byText) {
+            val txt = node.text?.toString()?.trim()?.lowercase().orEmpty()
+            if (txt == "skip" || txt == "skip ad" || txt == "skip ads") {
+                val clickTarget = if (node.isClickable) node else node.parent
+                if (clickTarget != null && clickTarget.isVisibleToUser &&
+                    clickTarget.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                ) {
+                    return true
+                }
+            }
+        }
+        return false
     }
 
     private fun isInsideYouTubeShorts(root: AccessibilityNodeInfo): Boolean {

@@ -146,7 +146,18 @@ object BuiltInBlocklists {
 
         // Streaming / Video / Audio Ad Servers
         "ads.youtube.com",
+        "ad.youtube.com",
         "ad.doubleclick.net",
+        "adclick.g.doubleclick.net",
+        "adx.g.doubleclick.net",
+        "pagead.l.doubleclick.net",
+        "partnerad.l.doubleclick.net",
+        "static.doubleclick.net",
+        "mediavisor.doubleclick.net",
+        "afs.googlesyndication.com",
+        "pagead2.googleadservices.com",
+        "s0.2mdn.net",
+        "s1.2mdn.net",
         "ads.twitch.tv",
         "spclient.wg.spotify.com",
         "adeventtracker.spotify.com",

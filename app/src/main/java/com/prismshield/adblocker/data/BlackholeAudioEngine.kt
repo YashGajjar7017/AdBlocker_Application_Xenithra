@@ -17,9 +17,9 @@ import kotlin.random.Random
 
 /**
  * Procedural PCM audio synthesizer for the Screen Time Blackhole sequence:
- * - Soft staggered glass drop chimes as icons fall
- * - Deep gravitational sub-bass rumble + rising suction whoosh during Blackhole vortex
- * - Crisp resonant lock tone when the countdown modal appears
+ * - Stage 1: Realistic resonant water droplet plops (upward pitch chirp + soft liquid splash)
+ * - Stage 2: Smooth expanding gravitational Blackhole singularity sub-bass & void suction sweep
+ * - Stage 3: Calm muted confirmation chord when countdown card settles
  */
 class BlackholeAudioEngine {
 
@@ -29,37 +29,72 @@ class BlackholeAudioEngine {
     fun playFullBlackholeSequence() {
         stop()
         activeJob = scope.launch {
-            // Stage 1: Staggered subtle drop chimes (0.0s - 2.1s)
-            val freqs = listOf(880.0, 784.0, 740.0, 659.0, 587.0, 523.0, 440.0, 392.0)
-            for (f in freqs) {
+            // Stage 1: Smooth staggered water-droplet plops as icons fall & hit the floor (0.0s - 2.7s)
+            val baseDrops = listOf(420.0, 460.0, 390.0, 510.0, 445.0, 480.0, 410.0, 530.0, 435.0, 495.0)
+            for (f in baseDrops) {
                 if (!isActive) return@launch
-                launch { playTone(freqStart = f, freqEnd = f * 0.72, durationMs = 170, volume = 0.20, noiseMix = 0.04) }
-                delay(230L)
+                launch { playWaterDroplet(baseFreq = f, volume = 0.28) }
+                delay(240L)
             }
 
-            // Stage 2: Empty wallpaper breath pause (~0.9s)
-            delay(850L)
+            // Calm liquid ripple pause before singularity opens
+            delay(450L)
             if (!isActive) return@launch
 
-            // Stage 3: Blackhole Singularity Suction Whoosh + Sub-Bass Rumble (2.7s)
+            // Stage 2: Smooth Blackhole growth & upward cosmic pull (2.8s)
             playTone(
-                freqStart = 115.0,
-                freqEnd = 34.0,
-                durationMs = 2650,
-                volume = 0.55,
-                noiseMix = 0.42,
+                freqStart = 96.0,
+                freqEnd = 36.0,
+                durationMs = 2750,
+                volume = 0.50,
+                noiseMix = 0.28,
                 sweepReverse = true
             )
 
             if (!isActive) return@launch
-            // Stage 4: Lockout resonant chord chime
-            playTone(freqStart = 523.25, freqEnd = 523.25, durationMs = 450, volume = 0.28, noiseMix = 0.0)
+            // Stage 3: Soft calm lock chime
+            playTone(freqStart = 392.0, freqEnd = 392.0, durationMs = 420, volume = 0.20, noiseMix = 0.0)
         }
     }
 
     fun stop() {
         activeJob?.cancel()
         activeJob = null
+    }
+
+    /**
+     * Synthesizes a realistic water droplet sound: rapid upward resonant bubble chirp
+     * (classic Rayleigh-Plesset pitch rise) followed by a faint damped ripple tail.
+     */
+    private fun playWaterDroplet(baseFreq: Double, volume: Double) {
+        val sampleRate = 22050
+        val durationMs = 210
+        val totalSamples = (sampleRate * durationMs) / 1000
+        if (totalSamples <= 0) return
+
+        val pcm = ShortArray(totalSamples)
+        var phase = 0.0
+        var splashPhase = 0.0
+
+        for (i in 0 until totalSamples) {
+            val t = i.toDouble() / totalSamples
+            // Bubble resonance rises rapidly from baseFreq to ~2.55x baseFreq
+            val freq = baseFreq * (1.0 + 1.55 * (t * t))
+            phase += 2.0 * PI * freq / sampleRate
+            val bubbleEnv = if (t < 0.05) t / 0.05 else exp(-7.5 * (t - 0.05))
+            val bubble = sin(phase) * bubbleEnv
+
+            // Soft micro-splash shimmer on impact
+            splashPhase += 2.0 * PI * (baseFreq * 3.1) / sampleRate
+            val splashEnv = exp(-14.0 * t)
+            val noise = (Random.nextDouble() * 2.0 - 1.0) * 0.14 + sin(splashPhase) * 0.22
+            val sample = bubble * 0.85 + noise * splashEnv
+
+            val v = (sample * volume * Short.MAX_VALUE).toInt()
+                .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            pcm[i] = v.toShort()
+        }
+        playPcmBuffer(pcm, sampleRate, durationMs)
     }
 
     private fun playTone(
@@ -81,7 +116,7 @@ class BlackholeAudioEngine {
         for (i in 0 until totalSamples) {
             val t = i.toDouble() / totalSamples
             val env = when {
-                t < 0.06 -> t / 0.06
+                t < 0.10 -> t / 0.10
                 t > 0.78 -> (1.0 - t) / 0.22
                 else -> 1.0
             }.coerceIn(0.0, 1.0)
@@ -91,10 +126,9 @@ class BlackholeAudioEngine {
             var sample = sin(phase)
 
             if (sweepReverse) {
-                // Rising suction harmonic whoosh layered over sub-bass
-                val sweepFreq = 160.0 + 980.0 * (t * t)
+                val sweepFreq = 120.0 + 520.0 * (t * t)
                 sweepPhase += 2.0 * PI * sweepFreq / sampleRate
-                sample = sample * 0.65 + sin(sweepPhase) * 0.35 * exp(-((1.0 - t) * 1.4))
+                sample = sample * 0.70 + sin(sweepPhase) * 0.30 * exp(-((1.0 - t) * 1.6))
             }
 
             if (noiseMix > 0.0) {
@@ -106,7 +140,10 @@ class BlackholeAudioEngine {
                 .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
             pcm[i] = value.toShort()
         }
+        playPcmBuffer(pcm, sampleRate, durationMs)
+    }
 
+    private fun playPcmBuffer(pcm: ShortArray, sampleRate: Int, durationMs: Int) {
         var track: AudioTrack? = null
         try {
             val minHardwareBuf = AudioTrack.getMinBufferSize(

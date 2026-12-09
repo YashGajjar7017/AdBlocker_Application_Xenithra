@@ -168,9 +168,22 @@ class PreferencesRepository(context: Context) {
     private val _screenTimeBaselineSeconds =
         MutableStateFlow(prefs.getInt(KEY_SCREEN_TIME_BASELINE_SEC, 0))
 
+    private val _screenTimeExtraSecondsToday =
+        MutableStateFlow(loadScreenTimeExtraSecondsToday())
+    val screenTimeExtraSecondsToday: StateFlow<Int> = _screenTimeExtraSecondsToday.asStateFlow()
+
     private val _phoneScreenTimeSnapshot =
         MutableStateFlow(PhoneScreenTimeSnapshot())
     val phoneScreenTimeSnapshot: StateFlow<PhoneScreenTimeSnapshot> = _phoneScreenTimeSnapshot.asStateFlow()
+
+    private val _appTimeLimits = MutableStateFlow(loadAppTimeLimits())
+    val appTimeLimits: StateFlow<List<AppTimeLimitRule>> = _appTimeLimits.asStateFlow()
+
+    private val _blockedAppRule = MutableStateFlow<AppTimeLimitRule?>(null)
+    val blockedAppRule: StateFlow<AppTimeLimitRule?> = _blockedAppRule.asStateFlow()
+
+    private val _autoSkipYtAds = MutableStateFlow(prefs.getBoolean(KEY_AUTO_SKIP_YT_ADS, true))
+    val autoSkipYtAds: StateFlow<Boolean> = _autoSkipYtAds.asStateFlow()
 
     private val _todos = MutableStateFlow(loadTodos())
     val todos: StateFlow<List<TodoItem>> = _todos.asStateFlow()
@@ -197,22 +210,28 @@ class PreferencesRepository(context: Context) {
 
     fun refreshPhoneScreenTimeNow() {
         try {
+            val today = currentDayKey()
+            if (prefs.getString(KEY_SCREEN_TIME_EXTRA_DAY, today) != today) {
+                _screenTimeExtraSecondsToday.value = 0
+                prefs.edit()
+                    .putString(KEY_SCREEN_TIME_EXTRA_DAY, today)
+                    .putInt(KEY_SCREEN_TIME_EXTRA_SEC, 0)
+                    .apply()
+                resetPerAppDailyExtensions(today)
+            }
+
             val snap = ScreenTimeMonitor.queryTotalPhoneScreenTime(appContext)
             _phoneScreenTimeSnapshot.value = snap
             if (snap.hasUsagePermission) {
                 val raw = snap.totalPhoneSecondsToday.toInt()
-                if (raw < _screenTimeBaselineSeconds.value) {
-                    // Midnight rollover
-                    _screenTimeBaselineSeconds.value = 0
-                    prefs.edit().putInt(KEY_SCREEN_TIME_BASELINE_SEC, 0).apply()
-                }
-                val eval = ScreenTimeMonitor.evaluateScreenTimeProgress(
+                val eval = ScreenTimeMonitor.evaluateScreenTimeWithExtension(
                     rawTotalTodaySeconds = raw,
-                    baselineSeconds = _screenTimeBaselineSeconds.value,
-                    limitMinutes = _screenTimeLimitMinutes.value,
+                    baseLimitMinutes = _screenTimeLimitMinutes.value,
+                    extraGrantedSecondsToday = _screenTimeExtraSecondsToday.value,
                     bypassUntilMs = _screenTimeBypassUntilMs.value,
                     nowMs = System.currentTimeMillis()
                 )
+                // Always preserve real cumulative OS phone screen time today
                 _screenTimeUsedSeconds.value = eval.effectiveUsedSeconds
             }
         } catch (_: Throwable) {
@@ -235,18 +254,23 @@ class PreferencesRepository(context: Context) {
                     val lockUntil = _screenTimeLockUntilMs.value
                     if (lockUntil > 0L) {
                         if (now >= lockUntil) {
-                            val rawNow = if (_phoneScreenTimeSnapshot.value.hasUsagePermission) {
-                                _phoneScreenTimeSnapshot.value.totalPhoneSecondsToday.toInt()
-                            } else 0
+                            val snapNow = ScreenTimeMonitor.queryTotalPhoneScreenTime(appContext)
+                            _phoneScreenTimeSnapshot.value = snapNow
+                            val rawNow = if (snapNow.hasUsagePermission) snapNow.totalPhoneSecondsToday.toInt() else _screenTimeUsedSeconds.value
+                            val baseLimitSec = _screenTimeLimitMinutes.value.coerceAtLeast(1) * 60
+                            // Keep real cumulative usage AND grant a fresh window of limitMinutes more access
+                            val neededExtra = (rawNow + baseLimitSec - baseLimitSec).coerceAtLeast(rawNow + 15 * 60 - baseLimitSec)
+                            val nextExtra = maxOf(_screenTimeExtraSecondsToday.value, neededExtra)
                             _screenTimeLockUntilMs.value = 0L
-                            _screenTimeBaselineSeconds.value = rawNow
-                            _screenTimeUsedSeconds.value = 0
+                            _screenTimeExtraSecondsToday.value = nextExtra
+                            _screenTimeUsedSeconds.value = rawNow
                             prefs.edit()
                                 .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, 0L)
-                                .putInt(KEY_SCREEN_TIME_BASELINE_SEC, rawNow)
-                                .putInt(KEY_SCREEN_TIME_USED_SEC, 0)
+                                .putString(KEY_SCREEN_TIME_EXTRA_DAY, currentDayKey())
+                                .putInt(KEY_SCREEN_TIME_EXTRA_SEC, nextExtra)
+                                .putInt(KEY_SCREEN_TIME_USED_SEC, rawNow)
                                 .apply()
-                            recordJournalSystemEvent("Screen Time Break Finished", "Phone unlocked after break")
+                            recordJournalSystemEvent("Screen Time Break Finished", "Phone time preserved at ${rawNow / 60}m • Extra access granted")
                         }
                         continue
                     }
@@ -256,13 +280,13 @@ class PreferencesRepository(context: Context) {
                         val rawUsed = if (snap.hasUsagePermission) {
                             snap.totalPhoneSecondsToday.toInt()
                         } else {
-                            _screenTimeBaselineSeconds.value + _screenTimeUsedSeconds.value + 1
+                            _screenTimeUsedSeconds.value + 1
                         }
 
-                        val eval = ScreenTimeMonitor.evaluateScreenTimeProgress(
+                        val eval = ScreenTimeMonitor.evaluateScreenTimeWithExtension(
                             rawTotalTodaySeconds = rawUsed,
-                            baselineSeconds = _screenTimeBaselineSeconds.value,
-                            limitMinutes = _screenTimeLimitMinutes.value,
+                            baseLimitMinutes = _screenTimeLimitMinutes.value,
+                            extraGrantedSecondsToday = _screenTimeExtraSecondsToday.value,
                             bypassUntilMs = _screenTimeBypassUntilMs.value,
                             nowMs = now
                         )
@@ -282,10 +306,9 @@ class PreferencesRepository(context: Context) {
                                 .apply()
                             recordJournalSystemEvent(
                                 "Screen Time Limit Reached",
-                                "Blackhole lock started for ${_screenTimeBreakMinutes.value} min"
+                                "Blackhole lock started for ${_screenTimeBreakMinutes.value} min (${eval.effectiveUsedSeconds / 60}m used)"
                             )
 
-                            // Minimize active background app to Home, then launch Blackhole Lock screen
                             ScreenTimeMonitor.minimizeCurrentAppToHome(appContext)
                             delay(280L)
                             runCatching {
@@ -294,6 +317,21 @@ class PreferencesRepository(context: Context) {
                                     putExtra(EXTRA_SCREEN_TIME_LOCK_TRIGGERED, true)
                                 }
                                 appContext.startActivity(lockIntent)
+                            }
+                        }
+                    }
+
+                    // Enforce Per-App Time Limits if user opens an exceeded app
+                    if (pm?.isInteractive != false && _appTimeLimits.value.isNotEmpty() && _blockedAppRule.value == null) {
+                        val fgPkg = if (tickCount % 2 == 0) {
+                            ScreenTimeMonitor.queryTotalPhoneScreenTime(appContext).also { _phoneScreenTimeSnapshot.value = it }.currentForegroundPackage
+                        } else {
+                            _phoneScreenTimeSnapshot.value.currentForegroundPackage
+                        }
+                        if (!fgPkg.isNullOrBlank() && fgPkg != appContext.packageName) {
+                            val exceeded = findExceededRuleForPackage(fgPkg)
+                            if (exceeded != null) {
+                                triggerBlockedAppLock(exceeded)
                             }
                         }
                     }
@@ -318,17 +356,17 @@ class PreferencesRepository(context: Context) {
     }
 
     /**
-     * Unlocks Screen Time lock cleanly with a user-selected bypass duration (e.g. +15m, +30m, +60m, or 0 = disable today).
-     * Resets the baseline offset to the current OS daily counter so it NEVER re-triggers in an infinite deadlock.
+     * Unlocks Screen Time lock cleanly with user-selected extra access (+5m / +15m / +30m / +60m, or 0 = disable today).
+     * NEVER resets real cumulative device screen time back to 0 — instead extends today's allowed limit!
      */
     fun unlockScreenTimeWithPin(extraBypassMinutes: Int = 15) {
         val snap = ScreenTimeMonitor.queryTotalPhoneScreenTime(appContext)
         _phoneScreenTimeSnapshot.value = snap
-        val rawNow = if (snap.hasUsagePermission) snap.totalPhoneSecondsToday.toInt() else 0
+        val rawNow = if (snap.hasUsagePermission) snap.totalPhoneSecondsToday.toInt() else _screenTimeUsedSeconds.value
+        val today = currentDayKey()
 
         _screenTimeLockUntilMs.value = 0L
-        _screenTimeBaselineSeconds.value = rawNow
-        _screenTimeUsedSeconds.value = 0
+        _screenTimeUsedSeconds.value = rawNow
 
         if (extraBypassMinutes <= 0) {
             _screenTimeEnabled.value = false
@@ -337,27 +375,186 @@ class PreferencesRepository(context: Context) {
                 .putBoolean(KEY_SCREEN_TIME_ENABLED, false)
                 .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, 0L)
                 .putLong(KEY_SCREEN_TIME_BYPASS_UNTIL, 0L)
-                .putInt(KEY_SCREEN_TIME_BASELINE_SEC, rawNow)
-                .putInt(KEY_SCREEN_TIME_USED_SEC, 0)
+                .putInt(KEY_SCREEN_TIME_USED_SEC, rawNow)
                 .apply()
-            recordJournalSystemEvent("Screen Time Disabled via PIN", "Turned off after PIN unlock")
+            recordJournalSystemEvent("Screen Time Disabled via PIN", "Turned off after ${rawNow / 60}m used today")
         } else {
+            val baseLimitSec = _screenTimeLimitMinutes.value.coerceAtLeast(1) * 60
+            val newExtra = ((rawNow + extraBypassMinutes * 60) - baseLimitSec).coerceAtLeast(_screenTimeExtraSecondsToday.value)
             val bypassUntil = System.currentTimeMillis() + extraBypassMinutes * 60_000L
+            _screenTimeExtraSecondsToday.value = newExtra
             _screenTimeBypassUntilMs.value = bypassUntil
             prefs.edit()
                 .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, 0L)
                 .putLong(KEY_SCREEN_TIME_BYPASS_UNTIL, bypassUntil)
-                .putInt(KEY_SCREEN_TIME_BASELINE_SEC, rawNow)
-                .putInt(KEY_SCREEN_TIME_USED_SEC, 0)
+                .putString(KEY_SCREEN_TIME_EXTRA_DAY, today)
+                .putInt(KEY_SCREEN_TIME_EXTRA_SEC, newExtra)
+                .putInt(KEY_SCREEN_TIME_USED_SEC, rawNow)
                 .apply()
-            recordJournalSystemEvent("Screen Time PIN Unlocked", "Added +${extraBypassMinutes}m bypass timer")
+            recordJournalSystemEvent("Screen Time Extended (+${extraBypassMinutes}m)", "Device usage preserved at ${rawNow / 60}m")
         }
     }
 
     fun resetScreenTimeUsageAndLock() {
-        unlockScreenTimeWithPin(extraBypassMinutes = 1)
+        unlockScreenTimeWithPin(extraBypassMinutes = 15)
         _screenTimeBypassUntilMs.value = 0L
         prefs.edit().putLong(KEY_SCREEN_TIME_BYPASS_UNTIL, 0L).apply()
+    }
+
+    fun setAutoSkipYtAds(enabled: Boolean) {
+        _autoSkipYtAds.value = enabled
+        prefs.edit().putBoolean(KEY_AUTO_SKIP_YT_ADS, enabled).apply()
+    }
+
+    fun findExceededRuleForPackage(packageName: String): AppTimeLimitRule? {
+        val rule = _appTimeLimits.value.firstOrNull { it.packageName == packageName && it.enabled } ?: return null
+        val usedSec = _phoneScreenTimeSnapshot.value.perAppSecondsToday[packageName] ?: 0L
+        return if (ScreenTimeMonitor.isPerAppLimitExceeded(usedSec, rule)) rule else null
+    }
+
+    fun triggerBlockedAppLock(rule: AppTimeLimitRule) {
+        _blockedAppRule.value = rule
+        ScreenTimeMonitor.minimizeCurrentAppToHome(appContext)
+        runCatching {
+            val lockIntent = Intent(appContext, com.prismshield.adblocker.ui.MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                putExtra(EXTRA_BLOCKED_APP_PKG, rule.packageName)
+            }
+            appContext.startActivity(lockIntent)
+        }
+    }
+
+    fun dismissBlockedAppLock() {
+        _blockedAppRule.value = null
+    }
+
+    fun upsertAppTimeLimit(packageName: String, appName: String, limitMinutes: Int) {
+        val today = currentDayKey()
+        val list = _appTimeLimits.value.toMutableList()
+        val idx = list.indexOfFirst { it.packageName == packageName }
+        val cleanLimit = limitMinutes.coerceIn(1, 720)
+        if (idx >= 0) {
+            list[idx] = list[idx].copy(
+                appName = appName,
+                limitMinutes = cleanLimit,
+                enabled = true,
+                unlockedForToday = false,
+                dayKey = today
+            )
+        } else {
+            list.add(
+                0,
+                AppTimeLimitRule(
+                    packageName = packageName,
+                    appName = appName,
+                    limitMinutes = cleanLimit,
+                    dayKey = today
+                )
+            )
+        }
+        saveAppTimeLimits(list)
+    }
+
+    fun toggleAppTimeLimitEnabled(packageName: String, enabled: Boolean) {
+        val next = _appTimeLimits.value.map {
+            if (it.packageName == packageName) it.copy(enabled = enabled) else it
+        }
+        saveAppTimeLimits(next)
+    }
+
+    fun deleteAppTimeLimit(packageName: String) {
+        if (_blockedAppRule.value?.packageName == packageName) {
+            _blockedAppRule.value = null
+        }
+        saveAppTimeLimits(_appTimeLimits.value.filterNot { it.packageName == packageName })
+    }
+
+    fun unlockBlockedAppWith3xPin(packageName: String, extraMinutes: Int = 15) {
+        val snap = ScreenTimeMonitor.queryTotalPhoneScreenTime(appContext)
+        _phoneScreenTimeSnapshot.value = snap
+        val usedSec = (snap.perAppSecondsToday[packageName] ?: 0L).toInt()
+        val today = currentDayKey()
+
+        val next = _appTimeLimits.value.map { rule ->
+            if (rule.packageName == packageName) {
+                if (extraMinutes <= 0) {
+                    rule.copy(unlockedForToday = true, dayKey = today)
+                } else {
+                    val baseLimitSec = rule.limitMinutes.coerceAtLeast(1) * 60
+                    val neededExtra = ((usedSec + extraMinutes * 60) - baseLimitSec).coerceAtLeast(rule.extraGrantedSecondsToday)
+                    rule.copy(extraGrantedSecondsToday = neededExtra, dayKey = today)
+                }
+            } else rule
+        }
+        saveAppTimeLimits(next)
+        _blockedAppRule.value = null
+        recordJournalSystemEvent(
+            "App Unlocked via 3x PIN",
+            if (extraMinutes <= 0) "$packageName unlocked today" else "$packageName extended +${extraMinutes}m"
+        )
+    }
+
+    private fun resetPerAppDailyExtensions(today: String) {
+        val updated = _appTimeLimits.value.map {
+            if (it.dayKey != today) {
+                it.copy(extraGrantedSecondsToday = 0, unlockedForToday = false, dayKey = today)
+            } else it
+        }
+        if (updated != _appTimeLimits.value) {
+            saveAppTimeLimits(updated)
+        }
+    }
+
+    private fun loadScreenTimeExtraSecondsToday(): Int {
+        val today = currentDayKey()
+        val savedDay = prefs.getString(KEY_SCREEN_TIME_EXTRA_DAY, today)
+        return if (savedDay == today) prefs.getInt(KEY_SCREEN_TIME_EXTRA_SEC, 0) else 0
+    }
+
+    private fun saveAppTimeLimits(list: List<AppTimeLimitRule>) {
+        _appTimeLimits.value = list
+        val arr = JSONArray()
+        for (item in list) {
+            arr.put(
+                JSONObject().apply {
+                    put("pkg", item.packageName)
+                    put("name", item.appName)
+                    put("limitMin", item.limitMinutes)
+                    put("extraSec", item.extraGrantedSecondsToday)
+                    put("dayKey", item.dayKey)
+                    put("unlocked", item.unlockedForToday)
+                    put("enabled", item.enabled)
+                }
+            )
+        }
+        prefs.edit().putString(KEY_APP_TIME_LIMITS_JSON, arr.toString()).apply()
+    }
+
+    private fun loadAppTimeLimits(): List<AppTimeLimitRule> {
+        val raw = prefs.getString(KEY_APP_TIME_LIMITS_JSON, null) ?: return emptyList()
+        val today = currentDayKey()
+        val list = mutableListOf<AppTimeLimitRule>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val day = obj.optString("dayKey", today)
+                val isToday = day == today
+                list.add(
+                    AppTimeLimitRule(
+                        packageName = obj.getString("pkg"),
+                        appName = obj.optString("name", obj.getString("pkg")),
+                        limitMinutes = obj.optInt("limitMin", 15).coerceIn(1, 720),
+                        extraGrantedSecondsToday = if (isToday) obj.optInt("extraSec", 0) else 0,
+                        dayKey = today,
+                        unlockedForToday = if (isToday) obj.optBoolean("unlocked", false) else false,
+                        enabled = obj.optBoolean("enabled", true)
+                    )
+                )
+            }
+        } catch (_: Throwable) {
+        }
+        return list
     }
 
     private fun loadBundled500kAsync() {
@@ -1257,7 +1454,12 @@ class PreferencesRepository(context: Context) {
         private const val KEY_BLOCK_YT_SHORTS = "block_yt_shorts"
         private const val KEY_BLOCK_YT_VIDEOS = "block_yt_videos"
         const val EXTRA_SCREEN_TIME_LOCK_TRIGGERED = "extra_screen_time_lock_triggered"
+        const val EXTRA_BLOCKED_APP_PKG = "extra_blocked_app_pkg"
         private const val KEY_YT_PIN_HASH = "yt_pin_sha256"
+        private const val KEY_AUTO_SKIP_YT_ADS = "auto_skip_yt_ads"
+        private const val KEY_SCREEN_TIME_EXTRA_SEC = "screen_time_extra_sec_today"
+        private const val KEY_SCREEN_TIME_EXTRA_DAY = "screen_time_extra_day"
+        private const val KEY_APP_TIME_LIMITS_JSON = "app_time_limits_json"
         private const val KEY_SITE_SHIELDS_PAUSED = "site_shields_paused"
         private const val KEY_BUNDLED_500K_ENABLED = "bundled_500k_enabled"
         private const val KEY_SERVICE_WATCH_RULES = "service_watch_rules_json"

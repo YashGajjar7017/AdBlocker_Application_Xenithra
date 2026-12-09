@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Menu
@@ -53,6 +54,8 @@ import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -61,6 +64,7 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -81,10 +85,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.prismshield.adblocker.data.AppTimeLimitRule
+import com.prismshield.adblocker.data.ScreenTimeMonitor
 import com.prismshield.adblocker.ui.components.BlackholeLockOverlay
 import com.prismshield.adblocker.ui.components.FloatingPrismNavBar
 import com.prismshield.adblocker.ui.components.NavTabItem
@@ -138,9 +145,13 @@ class MainActivity : ComponentActivity() {
                 val ytPinDialogMode by viewModel.ytPinDialogMode.collectAsState()
                 val showBlackholeTest by viewModel.showBlackholeTest.collectAsState()
                 val screenTimeEnabled by repo.screenTimeEnabled.collectAsState()
+                val screenTimeLimitMin by repo.screenTimeLimitMinutes.collectAsState()
+                val screenTimeExtraSec by repo.screenTimeExtraSecondsToday.collectAsState()
+                val screenTimeUsedSec by repo.screenTimeUsedSeconds.collectAsState()
                 val screenTimeLockUntilMs by repo.screenTimeLockUntilMs.collectAsState()
                 val screenTimeBypassUntilMs by repo.screenTimeBypassUntilMs.collectAsState()
                 val screenTimeBreakMin by repo.screenTimeBreakMinutes.collectAsState()
+                val blockedAppRule by repo.blockedAppRule.collectAsState()
                 val hasPin by repo.hasYtPin.collectAsState()
                 val todos by repo.todos.collectAsState()
                 val calendarEvents by repo.calendarEvents.collectAsState()
@@ -208,14 +219,14 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // Existing 5-Tab Bottom Bar kept intact: Shield | Time | Firewall | System | Lists
+                // Clean Consolidated 5-Tab Bottom Bar: Shield | Time | Security | Apps | Hub
                 val navItems = remember {
                     listOf(
                         NavTabItem("shield", "Shield", Icons.Rounded.Shield),
                         NavTabItem("screentime", "Time", Icons.Rounded.Timer),
-                        NavTabItem("firewall", "Firewall", Icons.Rounded.LocalFireDepartment),
-                        NavTabItem("system", "System", Icons.Rounded.AdminPanelSettings),
-                        NavTabItem("lists", "Lists", Icons.Rounded.EditNote)
+                        NavTabItem("firewall", "Security", Icons.Rounded.LocalFireDepartment),
+                        NavTabItem("system", "Apps", Icons.Rounded.AdminPanelSettings),
+                        NavTabItem("lists", "Hub", Icons.Rounded.EditNote)
                     )
                 }
 
@@ -333,10 +344,10 @@ class MainActivity : ComponentActivity() {
                                     title = "Todos, Calendar & Log",
                                     subtitle = "${openTodoCount} open tasks • ${calendarEvents.size} events",
                                     icon = Icons.Rounded.CalendarMonth,
-                                    selected = currentTab == "planner",
+                                    selected = currentTab == "lists" && listsSubtab == 4,
                                     badgeText = if (openTodoCount > 0) "$openTodoCount OPEN" else "CLEAR",
                                     badgeColor = if (openTodoCount > 0) PrismColors.AccentBlue else PrismColors.SuccessGreen,
-                                    onClick = { navigateFromSidebar("planner") }
+                                    onClick = { navigateFromSidebar("lists", subLists = 4) }
                                 )
                                 SidebarServiceItem(
                                     title = "Screen Time & Blackhole",
@@ -473,17 +484,20 @@ class MainActivity : ComponentActivity() {
                                     if (currentTab != "shield") {
                                         SubpageTopBar(
                                             title = when (currentTab) {
-                                                "screentime" -> "Screen Time & Blackhole"
-                                                "firewall" -> if (firewallSection == 1) "Malware Scanner" else "App Firewall"
-                                                "system" -> "System & Root Admin"
-                                                "lists" -> "Lists, Services & Profile"
+                                                "screentime" -> "Screen Time & App Limits"
+                                                "firewall" -> "Security Center"
+                                                "system" -> "App Manager & Root/ADB"
+                                                "lists" -> "Control Hub"
                                                 "planner" -> "Todos & Activity Calendar"
                                                 else -> "PrismShield"
                                             },
                                             openTodoCount = openTodoCount,
-                                            isPlannerActive = currentTab == "planner",
+                                            isPlannerActive = currentTab == "lists" && listsSubtab == 4,
                                             onOpenDrawer = { scope.launch { drawerState.open() } },
-                                            onOpenPlanner = { currentTab = "planner" }
+                                            onOpenPlanner = {
+                                                listsSubtab = 4
+                                                currentTab = "lists"
+                                            }
                                         )
                                     }
 
@@ -551,8 +565,22 @@ class MainActivity : ComponentActivity() {
                                 lockUntilMs = screenTimeLockUntilMs,
                                 isTestMode = showBlackholeTest,
                                 hasPin = hasPin,
+                                usedMinutesToday = screenTimeUsedSec / 60,
+                                limitMinutesToday = screenTimeLimitMin + (screenTimeExtraSec / 60),
                                 onDismissTest = { viewModel.dismissBlackholeTest() },
                                 onUnlockWithPin = { viewModel.requestUnlockScreenTimeWithPin() }
+                            )
+                        }
+
+                        // Per-App Time Exceeded Blocker (requires 3x Same 10-Digit PIN)
+                        blockedAppRule?.let { blockedRule ->
+                            BlockedAppLockOverlay(
+                                rule = blockedRule,
+                                onUnlockWith3xPin = { viewModel.requestUnlockBlockedAppWith3xPin(blockedRule) },
+                                onGoHome = {
+                                    repo.dismissBlockedAppLock()
+                                    ScreenTimeMonitor.minimizeCurrentAppToHome(this@MainActivity)
+                                }
                             )
                         }
 
@@ -562,7 +590,8 @@ class MainActivity : ComponentActivity() {
                                 onDismiss = { viewModel.dismissYtPinDialog() },
                                 onSetupPin = { p1, p2, enableYt -> viewModel.submitSetupPin(p1, p2, enableYt) },
                                 onVerifyPin = { p1, m, bypass -> viewModel.submitVerifyPin(p1, m, bypass) },
-                                onChangePin = { cur, newP -> viewModel.submitChangeYtPin(cur, newP) }
+                                onChangePin = { cur, newP -> viewModel.submitChangeYtPin(cur, newP) },
+                                onCheckPinMatch = { pin -> viewModel.verifyPinMatchesSaved(pin) }
                             )
                         }
                     }
@@ -705,6 +734,82 @@ private fun SubpageTopBar(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold
                 )
+            }
+        }
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun BlockedAppLockOverlay(
+    rule: AppTimeLimitRule,
+    onUnlockWith3xPin: () -> Unit,
+    onGoHome: () -> Unit
+) {
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xEB070A12))
+            .clickable(enabled = false, onClick = {}),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = Color(0xFF131926),
+            border = BorderStroke(1.dp, PrismColors.DangerRed.copy(alpha = 0.5f)),
+            shadowElevation = 24.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                PrismBadge(text = "APP TIME EXCEEDED", accent = PrismColors.DangerRed)
+                Text(
+                    text = rule.appName,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PrismColors.TextPrimary
+                )
+                Text(
+                    text = "You reached your ${rule.limitMinutes}m daily limit for ${rule.appName}. Enter your 10-digit PIN 3 times in a row to unlock extra time.",
+                    fontSize = 13.sp,
+                    color = PrismColors.TextSecondary,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 19.sp
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Button(
+                    onClick = onUnlockWith3xPin,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PrismColors.AccentBlue,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Unlock with 3x 10-Digit PIN", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
+                OutlinedButton(
+                    onClick = onGoHome,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Go to Home Screen", fontSize = 12.5.sp, color = PrismColors.TextSecondary)
+                }
             }
         }
     }

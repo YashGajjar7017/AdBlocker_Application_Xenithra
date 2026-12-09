@@ -95,8 +95,8 @@
 49-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:39:13-43
 50            android:theme="@style/Theme.PrismShield"
 50-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:41:13-53
-51            android:windowSoftInputMode="adjustResize" >
-51-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:40:13-55
+51            android:windowSoftInputMode="adjustResize|stateAlwaysHidden" >
+51-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:40:13-73
 52            <intent-filter>
 52-->/home/yash-gajjar/Arduino/Adblocker_Application/app/src/main/AndroidManifest.xml:42:13-45:29
 53                <action android:name="android.intent.action.MAIN" />
