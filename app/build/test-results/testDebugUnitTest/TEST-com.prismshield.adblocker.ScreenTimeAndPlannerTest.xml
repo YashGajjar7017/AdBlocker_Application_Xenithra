@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.prismshield.adblocker.ScreenTimeAndPlannerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-08T14:26:30" hostname="yash-gajjar-Lenovo-E41-55" time="0.009">
+<testsuite name="com.prismshield.adblocker.ScreenTimeAndPlannerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-09T07:29:04" hostname="yash-gajjar-Lenovo-E41-55" time="0.069">
   <properties/>
-  <testcase name="planner todo and calendar journal models preserve fields and labels" classname="com.prismshield.adblocker.ScreenTimeAndPlannerTest" time="0.002"/>
-  <testcase name="per app time limit detects exceeded apps and unlocks after extension" classname="com.prismshield.adblocker.ScreenTimeAndPlannerTest" time="0.003"/>
-  <testcase name="screen time extension preserves real cumulative device total without resetting to zero" classname="com.prismshield.adblocker.ScreenTimeAndPlannerTest" time="0.001"/>
+  <testcase name="planner todo and calendar journal models preserve fields and labels" classname="com.prismshield.adblocker.ScreenTimeAndPlannerTest" time="0.043"/>
+  <testcase name="per app time limit detects exceeded apps and unlocks after extension" classname="com.prismshield.adblocker.ScreenTimeAndPlannerTest" time="0.009"/>
+  <testcase name="screen time extension preserves real cumulative device total without resetting to zero" classname="com.prismshield.adblocker.ScreenTimeAndPlannerTest" time="0.011"/>
   <testcase name="pin unlock with baseline and bypass window prevents blackhole re-lock deadlock" classname="com.prismshield.adblocker.ScreenTimeAndPlannerTest" time="0.0"/>
   <testcase name="midnight rollover handles raw counter dropping below previous baseline" classname="com.prismshield.adblocker.ScreenTimeAndPlannerTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>

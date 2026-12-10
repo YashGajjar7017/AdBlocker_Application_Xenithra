@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.prismshield.adblocker.Bundled500kAndServiceMonitorTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-08T14:26:29" hostname="yash-gajjar-Lenovo-E41-55" time="0.613">
+<testsuite name="com.prismshield.adblocker.Bundled500kAndServiceMonitorTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-09T07:29:02" hostname="yash-gajjar-Lenovo-E41-55" time="0.895">
   <properties/>
-  <testcase name="adsDomainList always blocks across all networks and ad url patterns load cleanly" classname="com.prismshield.adblocker.Bundled500kAndServiceMonitorTest" time="0.067"/>
-  <testcase name="bundled 500k asset loads 500000 domains and integrates with BlockEngine" classname="com.prismshield.adblocker.Bundled500kAndServiceMonitorTest" time="0.469"/>
-  <testcase name="service monitor engine supports manual observe and block rules plus block-all mode" classname="com.prismshield.adblocker.Bundled500kAndServiceMonitorTest" time="0.066"/>
-  <testcase name="packed sorted domain set matches exact and parent suffixes" classname="com.prismshield.adblocker.Bundled500kAndServiceMonitorTest" time="0.004"/>
+  <testcase name="adsDomainList always blocks across all networks and ad url patterns load cleanly" classname="com.prismshield.adblocker.Bundled500kAndServiceMonitorTest" time="0.12"/>
+  <testcase name="bundled 500k asset loads 500000 domains and integrates with BlockEngine" classname="com.prismshield.adblocker.Bundled500kAndServiceMonitorTest" time="0.45"/>
+  <testcase name="service monitor engine supports manual observe and block rules plus block-all mode" classname="com.prismshield.adblocker.Bundled500kAndServiceMonitorTest" time="0.287"/>
+  <testcase name="packed sorted domain set matches exact and parent suffixes" classname="com.prismshield.adblocker.Bundled500kAndServiceMonitorTest" time="0.034"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

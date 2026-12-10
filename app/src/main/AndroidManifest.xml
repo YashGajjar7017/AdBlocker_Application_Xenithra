@@ -45,6 +45,19 @@
             </intent-filter>
         </activity>
 
+        <!-- Optional Focus Home Launcher Control Alias (user-enabled inside Screen Time) -->
+        <activity-alias
+            android:name=".HomeLauncherAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
         <activity
             android:name=".ui.CrashReportActivity"
             android:exported="false"
@@ -70,6 +83,15 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="local_dns_ad_blocking_vpn" />
+        </service>
+
+        <service
+            android:name=".vpn.PrismScreenLockOverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="screen_time_lockscreen_overlay" />
         </service>
 
         <service

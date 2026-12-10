@@ -1,8 +1,10 @@
 package com.prismshield.adblocker.data
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.os.PowerManager
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -264,6 +266,7 @@ class PreferencesRepository(context: Context) {
                             _screenTimeLockUntilMs.value = 0L
                             _screenTimeExtraSecondsToday.value = nextExtra
                             _screenTimeUsedSeconds.value = rawNow
+                            com.prismshield.adblocker.vpn.PrismScreenLockOverlayService.stop(appContext)
                             prefs.edit()
                                 .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, 0L)
                                 .putString(KEY_SCREEN_TIME_EXTRA_DAY, currentDayKey())
@@ -271,6 +274,8 @@ class PreferencesRepository(context: Context) {
                                 .putInt(KEY_SCREEN_TIME_USED_SEC, rawNow)
                                 .apply()
                             recordJournalSystemEvent("Screen Time Break Finished", "Phone time preserved at ${rawNow / 60}m • Extra access granted")
+                        } else if (pm?.isInteractive != false) {
+                            com.prismshield.adblocker.vpn.PrismScreenLockOverlayService.start(appContext)
                         }
                         continue
                     }
@@ -309,6 +314,7 @@ class PreferencesRepository(context: Context) {
                                 "Blackhole lock started for ${_screenTimeBreakMinutes.value} min (${eval.effectiveUsedSeconds / 60}m used)"
                             )
 
+                            com.prismshield.adblocker.vpn.PrismScreenLockOverlayService.start(appContext)
                             ScreenTimeMonitor.minimizeCurrentAppToHome(appContext)
                             delay(280L)
                             runCatching {
@@ -320,6 +326,8 @@ class PreferencesRepository(context: Context) {
                             }
                         }
                     }
+
+                    // Clean up unused check removed below
 
                     // Enforce Per-App Time Limits if user opens an exceeded app
                     if (pm?.isInteractive != false && _appTimeLimits.value.isNotEmpty() && _blockedAppRule.value == null) {
@@ -367,6 +375,7 @@ class PreferencesRepository(context: Context) {
 
         _screenTimeLockUntilMs.value = 0L
         _screenTimeUsedSeconds.value = rawNow
+        com.prismshield.adblocker.vpn.PrismScreenLockOverlayService.stop(appContext)
 
         if (extraBypassMinutes <= 0) {
             _screenTimeEnabled.value = false
@@ -414,6 +423,7 @@ class PreferencesRepository(context: Context) {
 
     fun triggerBlockedAppLock(rule: AppTimeLimitRule) {
         _blockedAppRule.value = rule
+        com.prismshield.adblocker.vpn.PrismScreenLockOverlayService.start(appContext)
         ScreenTimeMonitor.minimizeCurrentAppToHome(appContext)
         runCatching {
             val lockIntent = Intent(appContext, com.prismshield.adblocker.ui.MainActivity::class.java).apply {
@@ -426,6 +436,40 @@ class PreferencesRepository(context: Context) {
 
     fun dismissBlockedAppLock() {
         _blockedAppRule.value = null
+        if (_screenTimeLockUntilMs.value <= System.currentTimeMillis()) {
+            com.prismshield.adblocker.vpn.PrismScreenLockOverlayService.stop(appContext)
+        }
+    }
+
+    fun clearAllLocksEmergency() {
+        _screenTimeLockUntilMs.value = 0L
+        _screenTimeEnabled.value = false
+        _blockedAppRule.value = null
+        prefs.edit()
+            .putLong(KEY_SCREEN_TIME_LOCK_UNTIL, 0L)
+            .putBoolean(KEY_SCREEN_TIME_ENABLED, false)
+            .apply()
+        com.prismshield.adblocker.vpn.PrismScreenLockOverlayService.stop(appContext)
+        recordJournalSystemEvent("Emergency Stop Executed", "Stopped services, locks & active blockers")
+    }
+
+    fun isHomeLauncherControlEnabled(): Boolean {
+        return runCatching {
+            val comp = ComponentName(appContext, "com.prismshield.adblocker.HomeLauncherAlias")
+            appContext.packageManager.getComponentEnabledSetting(comp) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        }.getOrDefault(false)
+    }
+
+    fun setHomeLauncherControlEnabled(enabled: Boolean) {
+        runCatching {
+            val comp = ComponentName(appContext, "com.prismshield.adblocker.HomeLauncherAlias")
+            appContext.packageManager.setComponentEnabledSetting(
+                comp,
+                if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP
+            )
+        }
     }
 
     fun upsertAppTimeLimit(packageName: String, appName: String, limitMinutes: Int) {
@@ -488,6 +532,9 @@ class PreferencesRepository(context: Context) {
         }
         saveAppTimeLimits(next)
         _blockedAppRule.value = null
+        if (_screenTimeLockUntilMs.value <= System.currentTimeMillis()) {
+            com.prismshield.adblocker.vpn.PrismScreenLockOverlayService.stop(appContext)
+        }
         recordJournalSystemEvent(
             "App Unlocked via 3x PIN",
             if (extraMinutes <= 0) "$packageName unlocked today" else "$packageName extended +${extraMinutes}m"

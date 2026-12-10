@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Speed
@@ -70,7 +71,8 @@ fun DashboardScreen(
     onOpenScreenTime: () -> Unit,
     onOpenBulkDomains: () -> Unit,
     onOpenServices: () -> Unit = {},
-    onOpenSidebar: () -> Unit = {}
+    onOpenSidebar: () -> Unit = {},
+    onEmergencyStop: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val repo = viewModel.repository
@@ -224,10 +226,10 @@ fun DashboardScreen(
                             onClick = onOpenScreenTime
                         )
                         QuickPillButton(
-                            icon = Icons.Rounded.Bolt,
-                            label = "Edit Lists",
-                            accent = PrismColors.IndigoAccent,
-                            onClick = onOpenBulkDomains
+                            icon = Icons.Rounded.PowerSettingsNew,
+                            label = "Emergency",
+                            accent = PrismColors.DangerRed,
+                            onClick = onEmergencyStop
                         )
                     }
                 }

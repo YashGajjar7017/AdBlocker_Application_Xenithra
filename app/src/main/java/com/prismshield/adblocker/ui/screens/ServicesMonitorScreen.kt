@@ -236,6 +236,22 @@ fun ServicesMonitorScreen(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Add Manual Observe / Block Service", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Button(
+                    onClick = { viewModel.stopAllMicroservices() },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PrismColors.DangerRed.copy(alpha = 0.22f),
+                        contentColor = PrismColors.DangerRed
+                    )
+                ) {
+                    Icon(Icons.Rounded.PauseCircle, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Stop All Microservices & Background Guard", fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp)
+                }
             }
         }
 

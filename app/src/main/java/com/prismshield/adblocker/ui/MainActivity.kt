@@ -8,15 +8,19 @@ import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -50,10 +54,12 @@ import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MonitorHeart
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DrawerValue
@@ -70,6 +76,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -106,6 +113,7 @@ import com.prismshield.adblocker.ui.screens.ServicesMonitorScreen
 import com.prismshield.adblocker.ui.screens.SystemAdminScreen
 import com.prismshield.adblocker.ui.theme.PrismColors
 import com.prismshield.adblocker.ui.theme.PrismShieldTheme
+import com.prismshield.adblocker.vpn.PrismScreenLockOverlayService
 import com.prismshield.adblocker.vpn.PrismVpnService
 import kotlinx.coroutines.launch
 
@@ -128,6 +136,16 @@ class MainActivity : ComponentActivity() {
             "pause" -> {
                 intent.removeExtra(PrismVpnService.EXTRA_PENDING_PIN_ACTION)
                 viewModel.requestPauseShieldFromExternal()
+            }
+        }
+        if (intent?.getBooleanExtra(PrismScreenLockOverlayService.EXTRA_OPEN_PIN_UNLOCK, false) == true) {
+            intent.removeExtra(PrismScreenLockOverlayService.EXTRA_OPEN_PIN_UNLOCK)
+            val repo = viewModel.repository
+            val blocked = repo.blockedAppRule.value
+            if (repo.screenTimeLockUntilMs.value > System.currentTimeMillis()) {
+                viewModel.requestUnlockScreenTimeWithPin()
+            } else if (blocked != null) {
+                viewModel.requestUnlockBlockedAppWith3xPin(blocked)
             }
         }
     }
@@ -167,6 +185,7 @@ class MainActivity : ComponentActivity() {
                 var firewallSection by remember { mutableIntStateOf(0) }
                 var systemSubtab by remember { mutableIntStateOf(0) }
                 var openBulkOnDomains by remember { mutableStateOf(false) }
+                var showEmergencyStopDialog by remember { mutableStateOf(false) }
 
                 val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
                 val scope = rememberCoroutineScope()
@@ -234,6 +253,21 @@ class MainActivity : ComponentActivity() {
                 val isScreenTimeLocked = screenTimeLockUntilMs > nowMs
                 val isBypassActive = screenTimeBypassUntilMs > nowMs
                 val openTodoCount = todos.count { !it.completed }
+
+                LaunchedEffect(isScreenTimeLocked, blockedAppRule) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                        setShowWhenLocked(isScreenTimeLocked || blockedAppRule != null)
+                    }
+                }
+
+                // Trap hardware/gesture Back during Respawn or Blocked-App locks so user cannot switch out
+                BackHandler(enabled = isScreenTimeLocked || blockedAppRule != null) {
+                    if (isScreenTimeLocked) {
+                        viewModel.requestUnlockScreenTimeWithPin()
+                    } else {
+                        blockedAppRule?.let { viewModel.requestUnlockBlockedAppWith3xPin(it) }
+                    }
+                }
 
                 fun navigateFromSidebar(
                     tab: String,
@@ -457,6 +491,18 @@ class MainActivity : ComponentActivity() {
                                         startActivity(Intent(this@MainActivity, CrashReportActivity::class.java))
                                     }
                                 )
+                                SidebarServiceItem(
+                                    title = "EMERGENCY STOP ALL",
+                                    subtitle = "Kill VPN, locks, overlays & background apps",
+                                    icon = Icons.Rounded.PowerSettingsNew,
+                                    selected = false,
+                                    badgeText = "KILL",
+                                    badgeColor = PrismColors.DangerRed,
+                                    onClick = {
+                                        scope.launch { drawerState.close() }
+                                        showEmergencyStopDialog = true
+                                    }
+                                )
                             }
                         }
                     }
@@ -505,8 +551,10 @@ class MainActivity : ComponentActivity() {
                                         AnimatedContent(
                                             targetState = currentTab,
                                             transitionSpec = {
-                                                fadeIn(animationSpec = tween(220)) togetherWith
-                                                    fadeOut(animationSpec = tween(160))
+                                                (fadeIn(tween(260, easing = FastOutSlowInEasing)) +
+                                                    scaleIn(initialScale = 0.97f, animationSpec = tween(260, easing = FastOutSlowInEasing)) +
+                                                    slideInHorizontally(animationSpec = tween(260, easing = FastOutSlowInEasing)) { it / 20 }) togetherWith
+                                                    fadeOut(tween(180))
                                             },
                                             label = "tabTransition"
                                         ) { tab ->
@@ -526,6 +574,9 @@ class MainActivity : ComponentActivity() {
                                                     },
                                                     onOpenSidebar = {
                                                         scope.launch { drawerState.open() }
+                                                    },
+                                                    onEmergencyStop = {
+                                                        showEmergencyStopDialog = true
                                                     }
                                                 )
                                                 "screentime" -> ScreenTimeScreen(viewModel = viewModel)
@@ -592,6 +643,58 @@ class MainActivity : ComponentActivity() {
                                 onVerifyPin = { p1, m, bypass -> viewModel.submitVerifyPin(p1, m, bypass) },
                                 onChangePin = { cur, newP -> viewModel.submitChangeYtPin(cur, newP) },
                                 onCheckPinMatch = { pin -> viewModel.verifyPinMatchesSaved(pin) }
+                            )
+                        }
+
+                        if (showEmergencyStopDialog) {
+                            AlertDialog(
+                                onDismissRequest = { showEmergencyStopDialog = false },
+                                containerColor = PrismColors.ElevatedSurface,
+                                titleContentColor = PrismColors.TextPrimary,
+                                title = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, tint = PrismColors.DangerRed)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Emergency Stop All?", fontWeight = FontWeight.Bold)
+                                    }
+                                },
+                                text = {
+                                    Text(
+                                        "Immediately stops PrismShield VPN, all background microservices, Screen Time overlays & locks, and scans. Choose 'Kill Every Process' to also force-stop background user apps (via Root/Shizuku/ADB).",
+                                        fontSize = 13.sp,
+                                        color = PrismColors.TextSecondary,
+                                        lineHeight = 19.sp
+                                    )
+                                },
+                                confirmButton = {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                showEmergencyStopDialog = false
+                                                viewModel.emergencyStopAll(killUserApps = false)
+                                            }
+                                        ) {
+                                            Text("Stop Services", fontSize = 11.5.sp, color = PrismColors.WarningAmber)
+                                        }
+                                        Button(
+                                            onClick = {
+                                                showEmergencyStopDialog = false
+                                                viewModel.emergencyStopAll(killUserApps = true)
+                                            },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = PrismColors.DangerRed,
+                                                contentColor = Color.White
+                                            )
+                                        ) {
+                                            Text("Kill Every Process", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { showEmergencyStopDialog = false }) {
+                                        Text("Cancel", color = PrismColors.TextSecondary)
+                                    }
+                                }
                             )
                         }
                     }

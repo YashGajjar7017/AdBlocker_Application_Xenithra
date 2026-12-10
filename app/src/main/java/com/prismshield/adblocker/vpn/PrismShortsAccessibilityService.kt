@@ -1,9 +1,11 @@
 package com.prismshield.adblocker.vpn
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Intent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.prismshield.adblocker.PrismShieldApp
+import com.prismshield.adblocker.ui.MainActivity
 
 /**
  * Multi-purpose Accessibility Guard:
@@ -22,6 +24,21 @@ class PrismShortsAccessibilityService : AccessibilityService() {
         if (pkg == packageName || pkg == "com.android.systemui") return
 
         val now = System.currentTimeMillis()
+
+        // 0. Full Phone Screen Time Respawn Lock (prevents switching to ANY other app while locked)
+        if (repo.screenTimeLockUntilMs.value > now) {
+            if (now - lastNavActionAtMs > 600L) {
+                lastNavActionAtMs = now
+                PrismScreenLockOverlayService.start(this)
+                runCatching {
+                    val intent = Intent(this, MainActivity::class.java).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    }
+                    startActivity(intent)
+                }
+            }
+            return
+        }
 
         // 1. Per-App Time Limit Enforcement across ALL installed apps
         val exceededRule = repo.findExceededRuleForPackage(pkg)

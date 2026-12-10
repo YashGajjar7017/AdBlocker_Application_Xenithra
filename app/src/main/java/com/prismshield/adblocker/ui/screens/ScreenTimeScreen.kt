@@ -280,6 +280,24 @@ fun ScreenTimeScreen(viewModel: MainViewModel) {
                         runCatching { context.startActivity(intent) }
                     }
                 )
+                Spacer(modifier = Modifier.height(8.dp))
+                var homeControlEnabled by remember { mutableStateOf(repo.isHomeLauncherControlEnabled()) }
+                PermissionActionRow(
+                    title = "Home Screen Control (Focus Launcher)",
+                    subtitle = if (homeControlEnabled) "Enabled • Tap to set PrismShield as Default Home App" else "Tap to enable PrismShield as Lockable Home Launcher",
+                    granted = homeControlEnabled,
+                    onClick = {
+                        val next = !homeControlEnabled
+                        repo.setHomeLauncherControlEnabled(next)
+                        homeControlEnabled = next
+                        if (next) {
+                            runCatching { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
+                            viewModel.showBanner("Home Screen Control enabled — choose PrismShield as Home app")
+                        } else {
+                            viewModel.showBanner("Restored default system Home launcher")
+                        }
+                    }
+                )
             }
         }
 

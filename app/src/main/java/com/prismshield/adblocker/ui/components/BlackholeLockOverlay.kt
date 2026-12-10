@@ -1,7 +1,6 @@
 package com.prismshield.adblocker.ui.components
 
 import android.app.Activity
-import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -60,16 +59,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -94,19 +92,27 @@ import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.random.Random
 
 private data class RealHomeAppIcon(
     val label: String,
     val bitmap: ImageBitmap?
 )
 
+private data class SpaceWarpStar(
+    val angleRad: Float,
+    val speed: Float,
+    val offset: Float,
+    val sizePx: Float,
+    val tintIndex: Int
+)
+
 /**
- * Refined, smooth 3-phase Screen Time Blackhole sequence:
- * 1) Icons gently drop from top to bottom floor with water-droplet ripples & water audio.
- * 2) Blackhole grows smoothly from a tiny point at center and draws resting icons upward
- *    from the bottom floor in curved trajectories into the event horizon.
- * 3) Sleek glassmorphic lockout modal fades in showing real device time & PIN unlock.
- * Also forcibly dismisses any open keyboard / text focus on entry so the IME never pops up.
+ * Cinematic 4-stage Screen Time Lock sequence:
+ * 1) Real app icons slowly spread outward into 4 directions (N/S/E/W quadrants)
+ * 2) Viewer accelerates into deep-space time-travel warp tunnel
+ * 3) Sudden Blackhole opens at center -> sudden cut to pitch black void
+ * 4) "YOU DIED BY ENTERING INTO BLACKHOLE" + "Wait for Respawn" + live countdown timer
  */
 @Composable
 fun BlackholeLockOverlay(
@@ -125,7 +131,6 @@ fun BlackholeLockOverlay(
     val keyboardController = LocalSoftwareKeyboardController.current
     val audioEngine = remember { BlackholeAudioEngine() }
 
-    // Immediately hide soft keyboard & clear any active text-field focus when Blackhole appears
     LaunchedEffect(Unit) {
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
@@ -160,11 +165,17 @@ fun BlackholeLockOverlay(
         list
     }
 
-    val wallpaperBitmap = remember {
-        runCatching {
-            val wm = WallpaperManager.getInstance(context)
-            wm.peekDrawable()?.toBitmap(540, 960)?.asImageBitmap()
-        }.getOrNull()
+    val warpStars = remember {
+        val rnd = Random(4207)
+        List(84) { idx ->
+            SpaceWarpStar(
+                angleRad = rnd.nextFloat() * (2f * Math.PI.toFloat()),
+                speed = 0.65f + rnd.nextFloat() * 1.45f,
+                offset = rnd.nextFloat(),
+                sizePx = 1.6f + rnd.nextFloat() * 2.4f,
+                tintIndex = idx % 3
+            )
+        }
     }
 
     var replayKey by remember { mutableIntStateOf(0) }
@@ -175,7 +186,7 @@ fun BlackholeLockOverlay(
         timeline.snapTo(0f)
         timeline.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 6400, easing = LinearEasing)
+            animationSpec = tween(durationMillis = 6600, easing = LinearEasing)
         )
     }
 
@@ -199,22 +210,38 @@ fun BlackholeLockOverlay(
     }
 
     val progress = timeline.value
-    // Phase 2: Blackhole grows smoothly from 0 -> 1 during [0.43..0.68], pulls icons during [0.48..0.87]
-    val blackholeSizeFactor = FastOutSlowInEasing.transform(((progress - 0.43f) / 0.28f).coerceIn(0f, 1f))
-    val suctionProgress = CubicBezierEasing(0.35f, 0f, 0.25f, 1f).transform(
-        ((progress - 0.48f) / 0.39f).coerceIn(0f, 1f)
+    // Phase 1: Icons slowly spread into 4 directions [0.00..0.30]
+    val spreadFactor = CubicBezierEasing(0.22f, 0f, 0.35f, 1f).transform(
+        (progress / 0.30f).coerceIn(0f, 1f)
     )
-    val showPopup = progress >= 0.87f
+    // Phase 2: Time-travel space warp [0.24..0.72]
+    val warpActive = ((progress - 0.22f) / 0.14f).coerceIn(0f, 1f) *
+        (1f - ((progress - 0.72f) / 0.08f).coerceIn(0f, 1f))
+    // Phase 3: Sudden Blackhole grows fast [0.62..0.77], then sudden pitch-black blackout [0.77..0.85]
+    val blackholeSizeFactor = FastOutSlowInEasing.transform(((progress - 0.62f) / 0.14f).coerceIn(0f, 1f))
+    val blackoutCutAlpha = ((progress - 0.76f) / 0.04f).coerceIn(0f, 1f) *
+        (1f - ((progress - 0.85f) / 0.06f).coerceIn(0f, 0.35f))
+    // Phase 4: Respawn screen fades in [0.85..1.00]
+    val showPopup = progress >= 0.85f
 
-    val infinite = rememberInfiniteTransition(label = "blackholeLoop")
+    val infinite = rememberInfiniteTransition(label = "spaceLoop")
     val spinAngle by infinite.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(6800, easing = LinearEasing),
+            animation = tween(5600, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "spin"
+    )
+    val warpTick by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1100, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "warpTick"
     )
 
     val config = LocalConfiguration.current
@@ -225,190 +252,170 @@ fun BlackholeLockOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF04060B))
-            // Consume all taps behind overlay so underlying controls never receive clicks or focus
+            .background(Color(0xFF04050B))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = {}
             )
     ) {
-        if (wallpaperBitmap != null && suctionProgress < 0.96f) {
-            val wpScale = (1f - suctionProgress * 0.65f).coerceIn(0.35f, 1f)
-            Image(
-                bitmap = wallpaperBitmap,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .scale(wpScale)
-                    .alpha((0.45f * (1f - suctionProgress)).coerceIn(0f, 1f))
-            )
-        }
-
-        // Smooth Water Ripples at Bottom Landing Floor + Growing Relativistic Blackhole
+        // Space Time-Travel Warp + Sudden Blackhole Event Horizon + Sudden Black Cut
         Canvas(modifier = Modifier.fillMaxSize()) {
             val cx = size.width / 2f
-            val cy = size.height * 0.46f
-            val floorY = size.height * 0.80f
+            val cy = size.height * 0.48f
+            val maxR = size.maxDimension * 0.78f
 
+            // Deep Cosmic Nebula Background
             drawRect(
-                brush = Brush.verticalGradient(
+                brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFF090D18).copy(alpha = 0.86f),
-                        Color(0xFF0C1426).copy(alpha = 0.82f),
-                        Color(0xFF04060B).copy(alpha = 0.96f)
-                    )
+                        Color(0xFF131836).copy(alpha = 0.88f * (1f - blackoutCutAlpha)),
+                        Color(0xFF090D1E).copy(alpha = 0.94f),
+                        Color.Black
+                    ),
+                    center = Offset(cx, cy),
+                    radius = maxR
                 )
             )
 
-            // Expanding water ripples when icons drop onto the floor (Phase 1)
-            val cols = 4
-            val cellW = size.width * 0.21f
-            val startX = (size.width - cellW * cols) / 2f
-            for (i in 0 until 16) {
-                val dropEnd = i * 0.020f + 0.16f
-                val rippleAge = ((progress - dropEnd) / 0.18f).coerceIn(0f, 1f)
-                if (rippleAge > 0f && rippleAge < 1f) {
-                    val col = i % cols
-                    val rx = startX + col * cellW + cellW * 0.40f
-                    val ry = floorY + (i / cols) * 8f
-                    val rad = 10f + rippleAge * 68f
-                    drawOval(
-                        color = PrismColors.AccentBlue.copy(alpha = 0.42f * (1f - rippleAge)),
-                        topLeft = Offset(rx - rad, ry - rad * 0.28f),
-                        size = Size(rad * 2f, rad * 0.56f),
-                        style = Stroke(width = 1.6.dp.toPx() * (1f - rippleAge))
+            // Phase 2: Hyperspace Time-Travel Warp Tunnel Stars
+            if (warpActive > 0.01f) {
+                val accel = (1f + ((progress - 0.24f) / 0.48f).coerceIn(0f, 1f) * 1.8f)
+                warpStars.forEach { star ->
+                    val phase = (star.offset + warpTick * star.speed * accel) % 1f
+                    val dist = phase.pow(2.1f) * maxR
+                    val tailDist = (phase - 0.09f * accel).coerceAtLeast(0f).pow(2.1f) * maxR
+                    val sx = cx + cos(star.angleRad.toDouble()).toFloat() * dist
+                    val sy = cy + sin(star.angleRad.toDouble()).toFloat() * dist
+                    val tx = cx + cos(star.angleRad.toDouble()).toFloat() * tailDist
+                    val ty = cy + sin(star.angleRad.toDouble()).toFloat() * tailDist
+
+                    val starColor = when (star.tintIndex) {
+                        0 -> Color(0xFF38BDF8)
+                        1 -> Color(0xFFA78BFA)
+                        else -> Color.White
+                    }.copy(alpha = (phase * 0.95f * warpActive).coerceIn(0f, 1f))
+
+                    drawLine(
+                        color = starColor,
+                        start = Offset(tx, ty),
+                        end = Offset(sx, sy),
+                        strokeWidth = (star.sizePx * (0.6f + phase)).coerceAtMost(5f),
+                        cap = StrokeCap.Round
                     )
                 }
             }
 
-            // Smooth Blackhole Singularity growing small -> big & drawing light inward (Phase 2)
-            if (blackholeSizeFactor > 0.01f) {
-                val bhRadius = size.minDimension * 0.24f * blackholeSizeFactor
+            // Phase 3: Sudden Blackhole Appears & Engulfs Space
+            if (blackholeSizeFactor > 0.01f && blackoutCutAlpha < 0.98f) {
+                val bhRadius = size.minDimension * 0.30f * blackholeSizeFactor * (1f + ((progress - 0.72f).coerceAtLeast(0f) * 6f))
+                val visAlpha = (1f - blackoutCutAlpha).coerceIn(0f, 1f)
 
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
                             Color.Black,
-                            Color(0xFF0A84FF).copy(alpha = 0.42f * blackholeSizeFactor),
-                            Color(0xFFFF9F0A).copy(alpha = 0.24f * blackholeSizeFactor),
+                            Color(0xFF38BDF8).copy(alpha = 0.55f * visAlpha),
+                            Color(0xFFF472B6).copy(alpha = 0.32f * visAlpha),
+                            Color(0xFFFBBF24).copy(alpha = 0.24f * visAlpha),
                             Color.Transparent
                         ),
                         center = Offset(cx, cy),
-                        radius = bhRadius * 2.8f
+                        radius = bhRadius * 2.4f
                     ),
-                    radius = bhRadius * 2.8f,
+                    radius = bhRadius * 2.4f,
                     center = Offset(cx, cy)
                 )
 
                 for (ring in 1..4) {
-                    val r = bhRadius * (1.08f + ring * 0.22f)
-                    val angleOffset = spinAngle * (if (ring % 2 == 0) 1f else -1.15f)
+                    val r = bhRadius * (1.06f + ring * 0.20f)
                     drawArc(
                         brush = Brush.sweepGradient(
                             colors = listOf(
-                                Color(0xFFFFB347).copy(alpha = 0.72f * blackholeSizeFactor),
-                                Color(0xFF38BDF8).copy(alpha = 0.65f * blackholeSizeFactor),
+                                Color(0xFFFBBF24).copy(alpha = 0.85f * visAlpha),
+                                Color(0xFF38BDF8).copy(alpha = 0.75f * visAlpha),
                                 Color.Transparent,
-                                Color(0xFF6366F1).copy(alpha = 0.55f * blackholeSizeFactor),
+                                Color(0xFFF472B6).copy(alpha = 0.65f * visAlpha),
                                 Color.Transparent
                             ),
                             center = Offset(cx, cy)
                         ),
-                        startAngle = angleOffset,
-                        sweepAngle = 265f,
+                        startAngle = spinAngle * (if (ring % 2 == 0) 1.2f else -1.4f),
+                        sweepAngle = 280f,
                         useCenter = false,
                         topLeft = Offset(cx - r, cy - r),
-                        size = Size(r * 2, r * 2),
-                        style = Stroke(width = (3.8f - ring * 0.6f).coerceAtLeast(1.2f).dp.toPx())
+                        size = Size(r * 2f, r * 2f),
+                        style = Stroke(width = (3.5f - ring * 0.5f).coerceAtLeast(1.2f).dp.toPx())
                     )
                 }
 
-                // Pure Schwarzschild shadow + soft photon ring
                 drawCircle(color = Color.Black, radius = bhRadius, center = Offset(cx, cy))
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.40f * blackholeSizeFactor),
-                    radius = bhRadius,
-                    center = Offset(cx, cy),
-                    style = Stroke(width = 1.5.dp.toPx())
-                )
+            }
+
+            // Sudden Pitch-Black Void Cut
+            if (blackoutCutAlpha > 0.01f) {
+                drawRect(color = Color.Black.copy(alpha = blackoutCutAlpha))
             }
         }
 
-        // 4x4 Real Installed App Icons:
-        // Phase 1: Slow top-to-bottom fluid drop with subtle sway
-        // Phase 2: Curved lift from bottom floor upward into center Blackhole circle
+        // Phase 1: Real App Icons slowly spread outward into 4 directions
         val cols = 4
         val cellW = screenWidthPx * 0.21f
         val startX = (screenWidthPx - cellW * cols) / 2f
-        val startY = screenHeightPx * 0.12f
-        val bhCenterX = screenWidthPx / 2f - with(density) { 27.dp.toPx() }
-        val bhCenterY = screenHeightPx * 0.46f - with(density) { 27.dp.toPx() }
-        val fallEase = CubicBezierEasing(0.32f, 0f, 0.72f, 1f)
+        val startY = screenHeightPx * 0.16f
 
-        homeIcons.forEachIndexed { index, item ->
-            val row = index / cols
-            val col = index % cols
-            val originX = startX + col * cellW + cellW * 0.14f
-            val originY = startY + row * (cellW * 1.12f)
+        if (spreadFactor < 0.99f) {
+            homeIcons.forEachIndexed { index, item ->
+                val row = index / cols
+                val col = index % cols
+                val originX = startX + col * cellW + cellW * 0.14f
+                val originY = startY + row * (cellW * 1.12f)
 
-            val dropStart = index * 0.020f
-            val dropDur = 0.16f
-            val localDrop = fallEase.transform(((progress - dropStart) / dropDur).coerceIn(0f, 1f))
-            val floorY = screenHeightPx * 0.77f + (row * 5f)
-            val restY = originY + (floorY - originY) * localDrop
-            val swayX = sin(localDrop * Math.PI).toFloat() * (if (index % 2 == 0) 6f else -6f)
-            val restX = originX + swayX
+                // 4-direction quadrant spread vector: Up-Left, Up-Right, Down-Left, Down-Right
+                val dirX = if (col < 2) -1f else 1f
+                val dirY = if (row < 2) -1f else 1f
+                val spreadDistX = screenWidthPx * 0.62f * spreadFactor
+                val spreadDistY = screenHeightPx * 0.52f * spreadFactor
 
-            // Bottom-to-circle smooth curved spiral suction into growing Blackhole
-            val iconSuction = ((suctionProgress - index * 0.014f) / 0.78f).coerceIn(0f, 1f)
-            val pullEase = iconSuction.pow(1.6f)
-            val spiralTheta = iconSuction * 5.2f + (col - 1.5f) * 0.35f
-            val dx = restX - bhCenterX
-            val dy = restY - bhCenterY
-            val shrink = (1f - pullEase).coerceIn(0f, 1f)
+                val curX = originX + dirX * spreadDistX * (0.7f + (col % 2) * 0.35f)
+                val curY = originY + dirY * spreadDistY * (0.7f + (row % 2) * 0.35f)
+                val iconAlpha = (1f - spreadFactor).coerceIn(0f, 1f)
+                val iconScale = (1f - spreadFactor * 0.35f).coerceIn(0.4f, 1f)
 
-            val curX = bhCenterX + (dx * cos(spiralTheta.toDouble()) - dy * sin(spiralTheta.toDouble())).toFloat() * shrink
-            val curY = bhCenterY + (dx * sin(spiralTheta.toDouble()) + dy * cos(spiralTheta.toDouble())).toFloat() * shrink
-            val labelAlpha = (1f - localDrop * 1.2f).coerceIn(0f, 0.85f)
-
-            if (shrink > 0.02f) {
-                Column(
-                    modifier = Modifier
-                        .offset { IntOffset(curX.roundToInt(), curY.roundToInt()) }
-                        .scale(shrink)
-                        .rotate(iconSuction * 300f)
-                        .alpha(shrink)
-                        .width(56.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    if (item.bitmap != null) {
-                        Image(
-                            bitmap = item.bitmap,
-                            contentDescription = item.label,
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(PrismColors.AccentBlue.copy(alpha = 0.85f))
-                                .border(0.75.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(14.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.Apps, contentDescription = item.label, tint = Color.White, modifier = Modifier.size(26.dp))
+                if (iconAlpha > 0.02f) {
+                    Column(
+                        modifier = Modifier
+                            .offset { IntOffset(curX.roundToInt(), curY.roundToInt()) }
+                            .scale(iconScale)
+                            .alpha(iconAlpha)
+                            .width(56.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        if (item.bitmap != null) {
+                            Image(
+                                bitmap = item.bitmap,
+                                contentDescription = item.label,
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(PrismColors.AccentBlue.copy(alpha = 0.85f))
+                                    .border(0.75.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(14.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Rounded.Apps, contentDescription = item.label, tint = Color.White, modifier = Modifier.size(26.dp))
+                            }
                         }
-                    }
-                    if (labelAlpha > 0.02f) {
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = item.label,
                             fontSize = 10.sp,
-                            color = Color.White.copy(alpha = labelAlpha),
+                            color = Color.White.copy(alpha = 0.85f * iconAlpha),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -417,22 +424,22 @@ fun BlackholeLockOverlay(
             }
         }
 
-        // Sleek, mature glassmorphic lockout modal
+        // Phase 4: "YOU DIED BY ENTERING INTO BLACKHOLE" + Wait for Respawn + Timer
         AnimatedVisibility(
             visible = showPopup,
-            enter = fadeIn(tween(420, easing = FastOutSlowInEasing)) + scaleIn(
-                initialScale = 0.94f,
-                animationSpec = tween(420, easing = FastOutSlowInEasing)
+            enter = fadeIn(tween(480, easing = FastOutSlowInEasing)) + scaleIn(
+                initialScale = 0.92f,
+                animationSpec = tween(480, easing = FastOutSlowInEasing)
             ),
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(horizontal = 24.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = Color(0xF0121723),
-                border = BorderStroke(1.dp, PrismColors.AccentBlue.copy(alpha = 0.35f)),
-                shadowElevation = 24.dp
+                shape = RoundedCornerShape(26.dp),
+                color = Color(0xF2121324),
+                border = BorderStroke(1.dp, PrismColors.PrismBorderBrush),
+                shadowElevation = 28.dp
             ) {
                 Column(
                     modifier = Modifier
@@ -442,15 +449,15 @@ fun BlackholeLockOverlay(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = PrismColors.AccentBlue.copy(alpha = 0.14f),
-                        border = BorderStroke(0.75.dp, PrismColors.AccentBlue.copy(alpha = 0.45f))
+                        color = PrismColors.DangerRed.copy(alpha = 0.16f),
+                        border = BorderStroke(0.75.dp, PrismColors.DangerRed.copy(alpha = 0.55f))
                     ) {
                         Text(
-                            text = if (isTestMode) "PREVIEW • SCREEN TIME LOCK" else "SCREEN TIME LIMIT REACHED",
+                            text = if (isTestMode) "TEST • EVENT HORIZON" else "BLACKHOLE SINGULARITY",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp,
-                            color = PrismColors.AccentBlue,
+                            letterSpacing = 0.9.sp,
+                            color = PrismColors.DangerRed,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
@@ -458,37 +465,46 @@ fun BlackholeLockOverlay(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
-                        text = "Phone Paused",
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = PrismColors.TextPrimary
+                        text = "YOU DIED BY ENTERING INTO BLACKHOLE",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = PrismColors.TextPrimary,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 23.sp
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
+                        text = "Wait for Respawn",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrismColors.AccentTeal
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
                         text = buildString {
                             if (usedMinutesToday > 0 && limitMinutesToday > 0) {
-                                append("Today's phone usage: ${usedMinutesToday}m / ${limitMinutesToday}m. ")
+                                append("Device usage today: ${usedMinutesToday}m / ${limitMinutesToday}m. ")
                             }
-                            append("Access resumes automatically at $resumeClock (${breakMinutes}m break), or extend with your PIN.")
+                            append("Apps are locked until $resumeClock (${breakMinutes}m cooldown).")
                         },
-                        fontSize = 13.sp,
+                        fontSize = 12.5.sp,
                         color = PrismColors.TextSecondary,
                         textAlign = TextAlign.Center,
-                        lineHeight = 19.sp
+                        lineHeight = 18.sp
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
                         text = String.format("%02d:%02d", mins, secs),
-                        fontSize = 42.sp,
+                        fontSize = 46.sp,
                         fontWeight = FontWeight.Bold,
                         color = PrismColors.TextPrimary
                     )
                     Text(
-                        text = "REMAINING BREAK TIME",
+                        text = "RESPAWN COUNTDOWN • LOCKSCREEN ACTIVE",
                         fontSize = 10.sp,
-                        letterSpacing = 1.sp,
+                        letterSpacing = 0.9.sp,
                         color = PrismColors.TextMuted
                     )
 
@@ -532,7 +548,7 @@ fun BlackholeLockOverlay(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = PrismColors.AccentBlue,
-                                    contentColor = Color.White
+                                    contentColor = Color(0xFF08101E)
                                 )
                             ) {
                                 Text("Close Preview", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
@@ -546,7 +562,7 @@ fun BlackholeLockOverlay(
                         ) {
                             Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Extend Time with 10-Digit PIN", fontSize = 12.sp, color = PrismColors.AccentBlue)
+                            Text("Respawn Early with 10-Digit PIN", fontSize = 12.sp, color = PrismColors.AccentTeal)
                         }
                     }
                 }

@@ -169,6 +169,51 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun stopAllMicroservices() {
+        repository.setBlockAllServices(false)
+        val rules = repository.serviceMonitor.serviceRules.value
+        for (rule in rules) {
+            if (rule.mode != com.prismshield.adblocker.data.ServiceWatchMode.OBSERVE_ONLY) {
+                repository.serviceMonitor.setRuleMode(rule.id, com.prismshield.adblocker.data.ServiceWatchMode.OBSERVE_ONLY)
+            }
+        }
+        if (repository.isVpnRunning.value) {
+            PrismVpnService.stop(getApplication(), pinVerified = true)
+        }
+        showBanner("Stopped all active microservices & background blocking")
+    }
+
+    fun emergencyStopAll(killUserApps: Boolean = false) {
+        val ctx = getApplication<Application>()
+        _showBlackholeTest.value = false
+        _ytPinDialogMode.value = null
+        _pendingUnlockAppRule.value = null
+        _isScanning.value = false
+        _scanProgressText.value = ""
+
+        repository.clearAllLocksEmergency()
+        repository.setBlockAllServices(false)
+        PrismVpnService.emergencyStopNow(ctx)
+
+        if (killUserApps) {
+            viewModelScope.launch {
+                val rooted = _isRooted.value == true
+                RootSystemManager.executePrivilegedShell(ctx, "am kill-all", rooted)
+                val procs = _runningProcesses.value.filter { it.isUserApp }.take(25)
+                for (proc in procs) {
+                    val pkg = proc.name.substringBefore(':')
+                    if (pkg.isNotBlank() && pkg != ctx.packageName && !pkg.startsWith("com.android.systemui")) {
+                        RootSystemManager.forceStopPrivileged(ctx, pkg, rooted)
+                    }
+                }
+                showBanner("EMERGENCY STOP: Halted VPN, locks, overlays & background user processes")
+                refreshSystemAdminAndRoot()
+            }
+        } else {
+            showBanner("EMERGENCY STOP: Halted VPN, overlays, locks & microservices")
+        }
+    }
+
     fun setShieldLevel(level: ShieldLevel) {
         repository.setShieldLevel(level)
         showBanner("Shield level set to ${level.label}")

@@ -51,6 +51,13 @@ class PrismVpnService : VpnService() {
         val pinLocked = repo.hasYtPin.value && repo.shieldPinLockEnabled.value
 
         when (intent?.action) {
+            ACTION_EMERGENCY_STOP -> {
+                repo.clearAllLocksEmergency()
+                repo.setBlockAllServices(false)
+                PrismScreenLockOverlayService.stop(this)
+                stopVpn()
+                return START_NOT_STICKY
+            }
             ACTION_STOP -> {
                 if (pinLocked && !pinVerified) {
                     launchPinGate("deactivate")
@@ -363,13 +370,20 @@ class PrismVpnService : VpnService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val emergencyIntent = PendingIntent.getService(
+            this,
+            3,
+            Intent(this, PrismVpnService::class.java).apply { action = ACTION_EMERGENCY_STOP },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val title = if (paused) {
             "PrismShield Paused"
         } else {
             "PrismShield Active • ${level.label}"
         }
         val text = if (paused) {
-            "Tap Resume to restore background ad & tracker blocking"
+            "Tap Resume to restore • Tap Stop or Emergency Stop anytime"
         } else {
             "${stats.blockedToday} blocked today • ${formatBytes(stats.estimatedBytesSaved)} saved"
         }
@@ -387,6 +401,7 @@ class PrismVpnService : VpnService() {
                 pauseIntent
             )
             .addAction(0, "Stop", stopIntent)
+            .addAction(0, "Emergency Stop", emergencyIntent)
             .build()
     }
 
@@ -421,6 +436,7 @@ class PrismVpnService : VpnService() {
     companion object {
         const val ACTION_START = "com.prismshield.adblocker.START_VPN"
         const val ACTION_STOP = "com.prismshield.adblocker.STOP_VPN"
+        const val ACTION_EMERGENCY_STOP = "com.prismshield.adblocker.EMERGENCY_STOP_ALL"
         const val ACTION_TOGGLE_PAUSE = "com.prismshield.adblocker.TOGGLE_PAUSE"
         const val ACTION_REBUILD = "com.prismshield.adblocker.REBUILD_VPN"
         const val EXTRA_PIN_VERIFIED = "extra_pin_verified"
@@ -460,6 +476,15 @@ class PrismVpnService : VpnService() {
             if (PrismShieldApp.instance.repository.isVpnRunning.value) {
                 val intent = Intent(context, PrismVpnService::class.java).apply {
                     action = ACTION_REBUILD
+                }
+                context.startService(intent)
+            }
+        }
+
+        fun emergencyStopNow(context: Context) {
+            runCatching {
+                val intent = Intent(context, PrismVpnService::class.java).apply {
+                    action = ACTION_EMERGENCY_STOP
                 }
                 context.startService(intent)
             }
