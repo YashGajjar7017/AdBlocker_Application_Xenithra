@@ -27,8 +27,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Park
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -70,7 +72,10 @@ import com.prismshield.adblocker.ui.theme.PrismColors
 import com.prismshield.adblocker.vpn.PrismDeviceAdminReceiver
 
 @Composable
-fun ScreenTimeScreen(viewModel: MainViewModel) {
+fun ScreenTimeScreen(
+    viewModel: MainViewModel,
+    onOpenFocusTree: (Int) -> Unit = {}
+) {
     val context = LocalContext.current
     val repo = viewModel.repository
     val enabled by repo.screenTimeEnabled.collectAsState()
@@ -129,6 +134,50 @@ fun ScreenTimeScreen(viewModel: MainViewModel) {
                     text = if (snapshot.hasUsagePermission) "SYSTEM STATS" else "SESSION MODE",
                     accent = if (snapshot.hasUsagePermission) PrismColors.SuccessGreen else PrismColors.WarningAmber
                 )
+            }
+        }
+
+        // Focus Tree & Sanctuary Store Shortcut Card
+        item {
+            val focusPoints by repo.focusPoints.collectAsState()
+            val unusedMin by repo.unusedMinutesToday.collectAsState()
+            val stage by repo.todayTreeStage.collectAsState()
+            GlassyPrismCard(onClick = { onOpenFocusTree(0) }) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Rounded.Park, contentDescription = null, tint = PrismColors.AccentTeal)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                "Focus Tree: ${stage.title}",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrismColors.TextPrimary
+                            )
+                            Text(
+                                "${unusedMin / 60}h ${unusedMin % 60}m unused today • Earn points at 5+ hrs",
+                                fontSize = 11.sp,
+                                color = PrismColors.TextSecondary
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        PrismBadge(text = "$focusPoints pts", accent = PrismColors.WarningAmber)
+                        OutlinedButton(
+                            onClick = { onOpenFocusTree(2) },
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Icon(Icons.Rounded.ShoppingBag, contentDescription = null, modifier = Modifier.size(13.dp), tint = PrismColors.AccentTeal)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Store", fontSize = 11.sp, color = PrismColors.AccentTeal)
+                        }
+                    }
+                }
             }
         }
 

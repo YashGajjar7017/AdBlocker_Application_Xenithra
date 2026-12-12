@@ -54,9 +54,11 @@ import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MonitorHeart
+import androidx.compose.material.icons.rounded.Park
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
@@ -82,6 +84,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -106,6 +109,7 @@ import com.prismshield.adblocker.ui.components.PrismAuroraBackground
 import com.prismshield.adblocker.ui.components.PrismBadge
 import com.prismshield.adblocker.ui.components.YtFocusPinDialog
 import com.prismshield.adblocker.ui.screens.DashboardScreen
+import com.prismshield.adblocker.ui.screens.FocusTreeScreen
 import com.prismshield.adblocker.ui.screens.PlannerScreen
 import com.prismshield.adblocker.ui.screens.ScreenTimeScreen
 import com.prismshield.adblocker.ui.screens.SecurityCenterScreen
@@ -184,6 +188,7 @@ class MainActivity : ComponentActivity() {
                 var listsSubtab by remember { mutableIntStateOf(0) }
                 var firewallSection by remember { mutableIntStateOf(0) }
                 var systemSubtab by remember { mutableIntStateOf(0) }
+                var treeSubtab by remember { mutableIntStateOf(0) }
                 var openBulkOnDomains by remember { mutableStateOf(false) }
                 var showEmergencyStopDialog by remember { mutableStateOf(false) }
 
@@ -249,7 +254,15 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                val nowMs = System.currentTimeMillis()
+                // Live 1-second clock while a Screen Time lock exists so expiration transitions cleanly
+                var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+                LaunchedEffect(screenTimeLockUntilMs > 0L) {
+                    nowMs = System.currentTimeMillis()
+                    while (screenTimeLockUntilMs > 0L) {
+                        kotlinx.coroutines.delay(1000L)
+                        nowMs = System.currentTimeMillis()
+                    }
+                }
                 val isScreenTimeLocked = screenTimeLockUntilMs > nowMs
                 val isBypassActive = screenTimeBypassUntilMs > nowMs
                 val openTodoCount = todos.count { !it.completed }
@@ -374,6 +387,32 @@ class MainActivity : ComponentActivity() {
                                 )
                                 SidebarSectionLabel("PLANNER & FOCUS")
 
+                                val focusPts by repo.focusPoints.collectAsState()
+                                val treeStage by repo.todayTreeStage.collectAsState()
+                                SidebarServiceItem(
+                                    title = "Focus Tree Game & Store",
+                                    subtitle = "${treeStage.title} • Less phone use grows taller",
+                                    icon = Icons.Rounded.Park,
+                                    selected = currentTab == "tree" && treeSubtab != 2,
+                                    badgeText = "$focusPts PTS",
+                                    badgeColor = PrismColors.AccentTeal,
+                                    onClick = {
+                                        treeSubtab = 0
+                                        navigateFromSidebar("tree")
+                                    }
+                                )
+                                SidebarServiceItem(
+                                    title = "Sanctuary Store",
+                                    subtitle = "Buy trees, companions & effects",
+                                    icon = Icons.Rounded.ShoppingBag,
+                                    selected = currentTab == "tree" && treeSubtab == 2,
+                                    badgeText = "SHOP",
+                                    badgeColor = PrismColors.WarningAmber,
+                                    onClick = {
+                                        treeSubtab = 2
+                                        navigateFromSidebar("tree")
+                                    }
+                                )
                                 SidebarServiceItem(
                                     title = "Todos, Calendar & Log",
                                     subtitle = "${openTodoCount} open tasks • ${calendarEvents.size} events",
@@ -531,6 +570,7 @@ class MainActivity : ComponentActivity() {
                                         SubpageTopBar(
                                             title = when (currentTab) {
                                                 "screentime" -> "Screen Time & App Limits"
+                                                "tree" -> "Focus Tree & Store"
                                                 "firewall" -> "Security Center"
                                                 "system" -> "App Manager & Root/ADB"
                                                 "lists" -> "Control Hub"
@@ -577,9 +617,23 @@ class MainActivity : ComponentActivity() {
                                                     },
                                                     onEmergencyStop = {
                                                         showEmergencyStopDialog = true
+                                                    },
+                                                    onOpenFocusTree = { sub ->
+                                                        treeSubtab = sub
+                                                        currentTab = "tree"
                                                     }
                                                 )
-                                                "screentime" -> ScreenTimeScreen(viewModel = viewModel)
+                                                "screentime" -> ScreenTimeScreen(
+                                                    viewModel = viewModel,
+                                                    onOpenFocusTree = { sub ->
+                                                        treeSubtab = sub
+                                                        currentTab = "tree"
+                                                    }
+                                                )
+                                                "tree" -> FocusTreeScreen(
+                                                    viewModel = viewModel,
+                                                    initialSubtab = treeSubtab
+                                                )
                                                 "firewall" -> SecurityCenterScreen(
                                                     viewModel = viewModel,
                                                     initialSection = firewallSection

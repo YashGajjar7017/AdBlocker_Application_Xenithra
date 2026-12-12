@@ -738,4 +738,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         _diagnosticResult.value = clean to result
     }
+
+    fun saveDailyMotivationAnswer(answer: String) {
+        repository.saveTodayMotivationAnswer(answer)
+        showBanner("Saved today's motivation reflection to your Journal")
+    }
+
+    fun purchaseOrEquipStoreItem(item: com.prismshield.adblocker.data.FocusStoreItem) {
+        val feedback = repository.purchaseOrEquipStoreItem(item)
+        showBanner(feedback)
+    }
+
+    fun refreshFocusTree() {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.refreshPhoneScreenTimeNow()
+        }
+    }
 }

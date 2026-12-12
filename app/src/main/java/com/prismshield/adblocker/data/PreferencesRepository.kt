@@ -193,6 +193,44 @@ class PreferencesRepository(context: Context) {
     private val _calendarEvents = MutableStateFlow(loadCalendarEvents())
     val calendarEvents: StateFlow<List<CalendarJournalEntry>> = _calendarEvents.asStateFlow()
 
+    // Focus Tree Game, Daily >5h Unused Points & Sanctuary Store State
+    private val _focusPoints = MutableStateFlow(prefs.getInt(KEY_FOCUS_POINTS, 0))
+    val focusPoints: StateFlow<Int> = _focusPoints.asStateFlow()
+
+    private val _ownedStoreItems = MutableStateFlow(loadOwnedStoreItems())
+    val ownedStoreItems: StateFlow<Set<String>> = _ownedStoreItems.asStateFlow()
+
+    private val _equippedSpeciesId =
+        MutableStateFlow(prefs.getString(KEY_EQUIPPED_TREE_SPECIES, "species_aurora_oak") ?: "species_aurora_oak")
+    val equippedSpeciesId: StateFlow<String> = _equippedSpeciesId.asStateFlow()
+
+    private val _equippedAtmosphereId =
+        MutableStateFlow(prefs.getString(KEY_EQUIPPED_ATMOSPHERE, "") ?: "")
+    val equippedAtmosphereId: StateFlow<String> = _equippedAtmosphereId.asStateFlow()
+
+    private val _equippedCompanionId =
+        MutableStateFlow(prefs.getString(KEY_EQUIPPED_COMPANION, "") ?: "")
+    val equippedCompanionId: StateFlow<String> = _equippedCompanionId.asStateFlow()
+
+    private val _fertilizerActiveToday =
+        MutableStateFlow(prefs.getString(KEY_FERTILIZER_DAY, "") == currentDayKey())
+    val fertilizerActiveToday: StateFlow<Boolean> = _fertilizerActiveToday.asStateFlow()
+
+    private val _dailyTreeHistory = MutableStateFlow(loadDailyTreeHistory())
+    val dailyTreeHistory: StateFlow<List<DailyTreeRecord>> = _dailyTreeHistory.asStateFlow()
+
+    private val _unusedMinutesToday = MutableStateFlow(0)
+    val unusedMinutesToday: StateFlow<Int> = _unusedMinutesToday.asStateFlow()
+
+    private val _todayTreeStage = MutableStateFlow(TreeGrowthStage.SEEDLING)
+    val todayTreeStage: StateFlow<TreeGrowthStage> = _todayTreeStage.asStateFlow()
+
+    private val _todayTreeGrowthFraction = MutableStateFlow(0.12f)
+    val todayTreeGrowthFraction: StateFlow<Float> = _todayTreeGrowthFraction.asStateFlow()
+
+    private val _dailyMotivationAnswer = MutableStateFlow(loadTodayMotivationAnswer())
+    val dailyMotivationAnswer: StateFlow<String> = _dailyMotivationAnswer.asStateFlow()
+
     init {
         blockEngine.attachServiceMonitor(serviceMonitor)
         blockEngine.attachFirewallEngine(firewallEngine)
@@ -207,6 +245,7 @@ class PreferencesRepository(context: Context) {
         firewallEngine.updateNetworkTransport(appContext)
         syncBlockEngine()
         loadBundled500kAsync()
+        updateFocusTreeProgress()
         startScreenTimeTicker()
     }
 
@@ -215,9 +254,15 @@ class PreferencesRepository(context: Context) {
             val today = currentDayKey()
             if (prefs.getString(KEY_SCREEN_TIME_EXTRA_DAY, today) != today) {
                 _screenTimeExtraSecondsToday.value = 0
+                _screenTimeUsedSeconds.value = 0
+                _screenTimeBypassUntilMs.value = 0L
+                _fertilizerActiveToday.value = false
+                _dailyMotivationAnswer.value = loadTodayMotivationAnswer()
                 prefs.edit()
                     .putString(KEY_SCREEN_TIME_EXTRA_DAY, today)
                     .putInt(KEY_SCREEN_TIME_EXTRA_SEC, 0)
+                    .putInt(KEY_SCREEN_TIME_USED_SEC, 0)
+                    .putLong(KEY_SCREEN_TIME_BYPASS_UNTIL, 0L)
                     .apply()
                 resetPerAppDailyExtensions(today)
             }
@@ -236,6 +281,7 @@ class PreferencesRepository(context: Context) {
                 // Always preserve real cumulative OS phone screen time today
                 _screenTimeUsedSeconds.value = eval.effectiveUsedSeconds
             }
+            updateFocusTreeProgress()
         } catch (_: Throwable) {
         }
     }
@@ -260,8 +306,8 @@ class PreferencesRepository(context: Context) {
                             _phoneScreenTimeSnapshot.value = snapNow
                             val rawNow = if (snapNow.hasUsagePermission) snapNow.totalPhoneSecondsToday.toInt() else _screenTimeUsedSeconds.value
                             val baseLimitSec = _screenTimeLimitMinutes.value.coerceAtLeast(1) * 60
-                            // Keep real cumulative usage AND grant a fresh window of limitMinutes more access
-                            val neededExtra = (rawNow + baseLimitSec - baseLimitSec).coerceAtLeast(rawNow + 15 * 60 - baseLimitSec)
+                            // Keep real cumulative usage AND grant a fresh window of limitMinutes (min 15m) access
+                            val neededExtra = maxOf(rawNow, rawNow + 15 * 60 - baseLimitSec)
                             val nextExtra = maxOf(_screenTimeExtraSecondsToday.value, neededExtra)
                             _screenTimeLockUntilMs.value = 0L
                             _screenTimeExtraSecondsToday.value = nextExtra
@@ -342,6 +388,9 @@ class PreferencesRepository(context: Context) {
                                 triggerBlockedAppLock(exceeded)
                             }
                         }
+                    }
+                    if (tickCount % 60 == 0) {
+                        updateFocusTreeProgress(now)
                     }
                 } catch (_: Throwable) {
                 }
@@ -1475,6 +1524,203 @@ class PreferencesRepository(context: Context) {
         return list
     }
 
+    fun updateFocusTreeProgress(nowMs: Long = System.currentTimeMillis()) {
+        val cal = Calendar.getInstance().apply { timeInMillis = nowMs }
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(nowMs))
+        val elapsedMinutesToday = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        val usedMinutesToday = (_screenTimeUsedSeconds.value / 60).coerceIn(0, 1440)
+        val unusedMinutes = FocusTreeGameEngine.computeUnusedMinutes(elapsedMinutesToday, usedMinutesToday)
+        val fertilized = prefs.getString(KEY_FERTILIZER_DAY, "") == today
+        if (_fertilizerActiveToday.value != fertilized) {
+            _fertilizerActiveToday.value = fertilized
+        }
+
+        val stage = FocusTreeGameEngine.stageForActivity(unusedMinutes, usedMinutesToday, fertilized)
+        val growthFraction = FocusTreeGameEngine.computeGrowthFraction(unusedMinutes, usedMinutesToday, fertilized)
+        _unusedMinutesToday.value = unusedMinutes
+        _todayTreeStage.value = stage
+        _todayTreeGrowthFraction.value = growthFraction
+
+        val earnedForUnused = FocusTreeGameEngine.calculateDailyPointsForUnused(unusedMinutes)
+        val history = _dailyTreeHistory.value.toMutableList()
+        val existingIdx = history.indexOfFirst { it.dateKey == today }
+        val prevAwardedToday = if (existingIdx >= 0) history[existingIdx].pointsAwarded else 0
+        val effectiveAwardedToday = maxOf(prevAwardedToday, earnedForUnused)
+
+        if (earnedForUnused > prevAwardedToday) {
+            val delta = earnedForUnused - prevAwardedToday
+            val updatedBalance = _focusPoints.value + delta
+            _focusPoints.value = updatedBalance
+            prefs.edit().putInt(KEY_FOCUS_POINTS, updatedBalance).apply()
+            if (prevAwardedToday == 0) {
+                recordJournalSystemEvent(
+                    "Focus Tree 5h+ Reward (+$delta pts)",
+                    "Passed 5 hrs unused today (${unusedMinutes / 60}h ${unusedMinutes % 60}m away from screen)"
+                )
+            }
+        }
+
+        val todayRecord = DailyTreeRecord(
+            dateKey = today,
+            usedMinutes = usedMinutesToday,
+            unusedMinutes = unusedMinutes,
+            stageLevel = stage.level,
+            speciesId = _equippedSpeciesId.value,
+            pointsAwarded = effectiveAwardedToday,
+            growthPercent = (growthFraction * 100f).toInt().coerceIn(8, 100)
+        )
+        if (existingIdx >= 0) {
+            history[existingIdx] = todayRecord
+        } else {
+            history.add(0, todayRecord)
+        }
+        saveDailyTreeHistory(history.take(90))
+    }
+
+    fun purchaseOrEquipStoreItem(item: FocusStoreItem): String {
+        val owned = _ownedStoreItems.value
+        val alreadyOwned = !item.isConsumable && (item.cost == 0 || item.id in owned)
+
+        if (alreadyOwned) {
+            equipStoreItem(item)
+            return when (item.category) {
+                StoreItemCategory.TREE_SPECIES -> "Planted ${item.name}"
+                StoreItemCategory.ATMOSPHERE ->
+                    if (_equippedAtmosphereId.value == item.id) "Activated ${item.name}" else "Turned off ${item.name}"
+                StoreItemCategory.COMPANION ->
+                    if (_equippedCompanionId.value == item.id) "Invited ${item.name}" else "Resting ${item.name}"
+                StoreItemCategory.POWERUP -> "${item.name} ready"
+            }
+        }
+
+        val currentPts = _focusPoints.value
+        if (currentPts < item.cost) {
+            val need = item.cost - currentPts
+            return "Need $need more pts (reach 5+ hrs unused in a day to earn Focus Points)"
+        }
+
+        val nextPts = currentPts - item.cost
+        _focusPoints.value = nextPts
+        prefs.edit().putInt(KEY_FOCUS_POINTS, nextPts).apply()
+
+        if (!item.isConsumable) {
+            val nextOwned = owned + item.id
+            _ownedStoreItems.value = nextOwned
+            prefs.edit().putStringSet(KEY_OWNED_STORE_ITEMS, nextOwned).apply()
+            equipStoreItem(item, forceEnable = true)
+        } else {
+            when (item.id) {
+                "perk_sun_fertilizer" -> {
+                    val today = currentDayKey()
+                    _fertilizerActiveToday.value = true
+                    prefs.edit().putString(KEY_FERTILIZER_DAY, today).apply()
+                    updateFocusTreeProgress()
+                }
+                else -> {
+                    val nextOwned = owned + item.id
+                    _ownedStoreItems.value = nextOwned
+                    prefs.edit().putStringSet(KEY_OWNED_STORE_ITEMS, nextOwned).apply()
+                }
+            }
+        }
+        recordJournalSystemEvent("Store Purchase: ${item.name}", "Spent ${item.cost} Focus Points")
+        return "Bought ${item.name} (-${item.cost} pts)"
+    }
+
+    private fun equipStoreItem(item: FocusStoreItem, forceEnable: Boolean = false) {
+        when (item.category) {
+            StoreItemCategory.TREE_SPECIES -> {
+                _equippedSpeciesId.value = item.id
+                prefs.edit().putString(KEY_EQUIPPED_TREE_SPECIES, item.id).apply()
+                updateFocusTreeProgress()
+            }
+            StoreItemCategory.ATMOSPHERE -> {
+                val next = if (!forceEnable && _equippedAtmosphereId.value == item.id) "" else item.id
+                _equippedAtmosphereId.value = next
+                prefs.edit().putString(KEY_EQUIPPED_ATMOSPHERE, next).apply()
+            }
+            StoreItemCategory.COMPANION -> {
+                val next = if (!forceEnable && _equippedCompanionId.value == item.id) "" else item.id
+                _equippedCompanionId.value = next
+                prefs.edit().putString(KEY_EQUIPPED_COMPANION, next).apply()
+            }
+            StoreItemCategory.POWERUP -> {}
+        }
+    }
+
+    fun saveTodayMotivationAnswer(answer: String) {
+        val clean = answer.trim()
+        val today = currentDayKey()
+        _dailyMotivationAnswer.value = clean
+        prefs.edit()
+            .putString(KEY_DAILY_MOTIVATION_DAY, today)
+            .putString(KEY_DAILY_MOTIVATION_ANSWER, clean)
+            .apply()
+        if (clean.isNotEmpty()) {
+            val prompt = DailyMotivationEngine.todayPrompt()
+            addJournalEntry(
+                title = "Daily Reflection: ${prompt.category}",
+                details = "${prompt.question} -> $clean",
+                dateKey = today,
+                type = JournalEntryType.USER_NOTE
+            )
+        }
+    }
+
+    private fun loadTodayMotivationAnswer(): String {
+        val today = currentDayKey()
+        val savedDay = prefs.getString(KEY_DAILY_MOTIVATION_DAY, "")
+        return if (savedDay == today) prefs.getString(KEY_DAILY_MOTIVATION_ANSWER, "") ?: "" else ""
+    }
+
+    private fun loadOwnedStoreItems(): Set<String> {
+        val saved = prefs.getStringSet(KEY_OWNED_STORE_ITEMS, emptySet())?.toSet() ?: emptySet()
+        return saved + "species_aurora_oak"
+    }
+
+    private fun saveDailyTreeHistory(list: List<DailyTreeRecord>) {
+        _dailyTreeHistory.value = list
+        val arr = JSONArray()
+        for (r in list) {
+            arr.put(
+                JSONObject().apply {
+                    put("dateKey", r.dateKey)
+                    put("usedMin", r.usedMinutes)
+                    put("unusedMin", r.unusedMinutes)
+                    put("stageLevel", r.stageLevel)
+                    put("speciesId", r.speciesId)
+                    put("pointsAwarded", r.pointsAwarded)
+                    put("growthPercent", r.growthPercent)
+                }
+            )
+        }
+        prefs.edit().putString(KEY_DAILY_TREE_HISTORY_JSON, arr.toString()).apply()
+    }
+
+    private fun loadDailyTreeHistory(): List<DailyTreeRecord> {
+        val raw = prefs.getString(KEY_DAILY_TREE_HISTORY_JSON, null) ?: return emptyList()
+        val list = mutableListOf<DailyTreeRecord>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                list.add(
+                    DailyTreeRecord(
+                        dateKey = obj.getString("dateKey"),
+                        usedMinutes = obj.optInt("usedMin", 0),
+                        unusedMinutes = obj.optInt("unusedMin", 0),
+                        stageLevel = obj.optInt("stageLevel", 0),
+                        speciesId = obj.optString("speciesId", "species_aurora_oak"),
+                        pointsAwarded = obj.optInt("pointsAwarded", 0),
+                        growthPercent = obj.optInt("growthPercent", 10)
+                    )
+                )
+            }
+        } catch (_: Exception) {
+        }
+        return list
+    }
+
     private fun currentDayKey(): String {
         return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
     }
@@ -1523,6 +1769,15 @@ class PreferencesRepository(context: Context) {
         private const val KEY_SCREEN_TIME_BASELINE_SEC = "screen_time_baseline_sec"
         private const val KEY_TODOS_JSON = "todos_json"
         private const val KEY_CALENDAR_EVENTS_JSON = "calendar_events_json"
+        private const val KEY_FOCUS_POINTS = "focus_points_balance"
+        private const val KEY_OWNED_STORE_ITEMS = "focus_store_owned_ids"
+        private const val KEY_EQUIPPED_TREE_SPECIES = "focus_tree_equipped_species"
+        private const val KEY_EQUIPPED_ATMOSPHERE = "focus_tree_equipped_atmosphere"
+        private const val KEY_EQUIPPED_COMPANION = "focus_tree_equipped_companion"
+        private const val KEY_FERTILIZER_DAY = "focus_tree_fertilizer_day"
+        private const val KEY_DAILY_TREE_HISTORY_JSON = "focus_tree_daily_history_json"
+        private const val KEY_DAILY_MOTIVATION_DAY = "daily_motivation_day"
+        private const val KEY_DAILY_MOTIVATION_ANSWER = "daily_motivation_answer"
 
         fun isValidTenDigitPin(pin: String): Boolean {
             return pin.length == 10 && pin.all { it in '0'..'9' }

@@ -62,6 +62,7 @@ class PrismScreenLockOverlayService : Service() {
                 return
             }
 
+            attachOverlayIfPermitted()
             updateOverlayAndLockscreenNotification(
                 isPhoneLocked = isPhoneLocked,
                 lockUntilMs = lockUntil,
@@ -76,6 +77,7 @@ class PrismScreenLockOverlayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        isRunning = true
         createChannel()
         windowManager = getSystemService(WINDOW_SERVICE) as? WindowManager
     }
@@ -100,12 +102,15 @@ class PrismScreenLockOverlayService : Service() {
     }
 
     override fun onDestroy() {
+        isRunning = false
         handler.removeCallbacks(tickRunnable)
         detachOverlay()
         super.onDestroy()
     }
 
     private fun stopSelfClean() {
+        isRunning = false
+        pinPromptGraceUntilMs = 0L
         handler.removeCallbacks(tickRunnable)
         detachOverlay()
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -114,6 +119,7 @@ class PrismScreenLockOverlayService : Service() {
 
     private fun attachOverlayIfPermitted() {
         if (overlayView != null) return
+        if (System.currentTimeMillis() < pinPromptGraceUntilMs) return
         if (!Settings.canDrawOverlays(this)) return
 
         val wm = windowManager ?: return
@@ -207,7 +213,8 @@ class PrismScreenLockOverlayService : Service() {
             }
             setPadding(dp(16), dp(12), dp(16), dp(12))
             setOnClickListener {
-                // Temporarily hide overlay & route straight into MainActivity PIN dialog
+                // Keep overlay detached for 30s so user can enter 10-digit PIN without race re-attach
+                pinPromptGraceUntilMs = System.currentTimeMillis() + 30_000L
                 detachOverlay()
                 val pinIntent = Intent(this@PrismScreenLockOverlayService, MainActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -321,7 +328,14 @@ class PrismScreenLockOverlayService : Service() {
         private const val CHANNEL_ID = "prism_respawn_lockscreen"
         private const val NOTIF_ID = 2002
 
+        @Volatile
+        var isRunning: Boolean = false
+
+        @Volatile
+        var pinPromptGraceUntilMs: Long = 0L
+
         fun start(context: Context) {
+            if (isRunning) return
             runCatching {
                 val intent = Intent(context, PrismScreenLockOverlayService::class.java).apply {
                     action = ACTION_START
@@ -335,6 +349,8 @@ class PrismScreenLockOverlayService : Service() {
         }
 
         fun stop(context: Context) {
+            isRunning = false
+            pinPromptGraceUntilMs = 0L
             runCatching {
                 context.stopService(Intent(context, PrismScreenLockOverlayService::class.java))
             }

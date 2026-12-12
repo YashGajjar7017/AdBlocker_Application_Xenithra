@@ -21,29 +21,39 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Park
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Stars
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +65,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.prismshield.adblocker.data.BuiltInBlocklists
+import com.prismshield.adblocker.data.DailyMotivationEngine
+import com.prismshield.adblocker.data.FocusTreeGameEngine
 import com.prismshield.adblocker.data.RuleCategory
 import com.prismshield.adblocker.data.ShieldLevel
 import com.prismshield.adblocker.ui.MainViewModel
@@ -72,7 +84,8 @@ fun DashboardScreen(
     onOpenBulkDomains: () -> Unit,
     onOpenServices: () -> Unit = {},
     onOpenSidebar: () -> Unit = {},
-    onEmergencyStop: () -> Unit = {}
+    onEmergencyStop: () -> Unit = {},
+    onOpenFocusTree: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
     val repo = viewModel.repository
@@ -95,6 +108,21 @@ fun DashboardScreen(
     val serviceTelemetry by repo.serviceMonitor.telemetry.collectAsState()
     val serviceRules by repo.serviceMonitor.serviceRules.collectAsState()
     val powerProfile by repo.powerTelemetry.profile.collectAsState()
+    val focusPoints by repo.focusPoints.collectAsState()
+    val unusedMinutesToday by repo.unusedMinutesToday.collectAsState()
+    val todayTreeStage by repo.todayTreeStage.collectAsState()
+    val todayTreeGrowth by repo.todayTreeGrowthFraction.collectAsState()
+    val equippedSpeciesId by repo.equippedSpeciesId.collectAsState()
+    val equippedAtmosphereId by repo.equippedAtmosphereId.collectAsState()
+    val equippedCompanionId by repo.equippedCompanionId.collectAsState()
+    val fertilizerActive by repo.fertilizerActiveToday.collectAsState()
+    val savedMotivationAnswer by repo.dailyMotivationAnswer.collectAsState()
+
+    val todayPrompt = remember { DailyMotivationEngine.todayPrompt() }
+    var editingMotivation by remember { mutableStateOf(false) }
+    var motivationDraft by remember(savedMotivationAnswer) { mutableStateOf(savedMotivationAnswer) }
+    val equippedSpecies = FocusTreeGameEngine.storeCatalog.firstOrNull { it.id == equippedSpeciesId }
+        ?: FocusTreeGameEngine.storeCatalog.first()
 
     val isPinLocked = hasPin && pinLockEnabled
     val totalRuleCount = repo.blockEngine.getTotalActiveBuiltinCount() +
@@ -157,6 +185,156 @@ fun DashboardScreen(
                     text = "${formatCompact(totalRuleCount.toLong())} Rules",
                     accent = PrismColors.AccentBlue
                 )
+            }
+        }
+
+        // Daily Rotating Motivation Question Banner (changes every day)
+        item {
+            GlassyPrismCard(highlighted = true) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = PrismColors.AccentOrchid,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        PrismBadge(
+                            text = "DAILY QUESTION • ${todayPrompt.category.uppercase()}",
+                            accent = PrismColors.AccentOrchid
+                        )
+                    }
+                    TextButton(
+                        onClick = { editingMotivation = !editingMotivation },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = when {
+                                editingMotivation -> "Close"
+                                savedMotivationAnswer.isNotBlank() -> "Edit Answer"
+                                else -> "Reflect"
+                            },
+                            fontSize = 11.sp,
+                            color = PrismColors.AccentTeal
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = todayPrompt.question,
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PrismColors.TextPrimary,
+                    lineHeight = 20.sp
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = if (savedMotivationAnswer.isNotBlank()) {
+                        "Your note: \"$savedMotivationAnswer\""
+                    } else {
+                        todayPrompt.nudge
+                    },
+                    fontSize = 11.5.sp,
+                    color = if (savedMotivationAnswer.isNotBlank()) PrismColors.AccentTeal else PrismColors.TextSecondary
+                )
+                if (editingMotivation) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = motivationDraft,
+                        onValueChange = { motivationDraft = it },
+                        placeholder = { Text("Write a quick answer for today...", fontSize = 12.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Button(
+                        onClick = {
+                            viewModel.saveDailyMotivationAnswer(motivationDraft)
+                            editingMotivation = false
+                        },
+                        modifier = Modifier.align(Alignment.End),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                    ) {
+                        Text("Save Reflection", fontSize = 11.5.sp)
+                    }
+                }
+            }
+        }
+
+        // Focus Tree Idle-Growth Game + 5h+ Store Preview Card
+        item {
+            GlassyPrismCard(
+                onClick = { onOpenFocusTree(0) },
+                contentPadding = PaddingValues(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AnimatedFocusTreeCanvas(
+                        stage = todayTreeStage,
+                        growthFraction = todayTreeGrowth,
+                        speciesItem = equippedSpecies,
+                        atmosphereId = equippedAtmosphereId,
+                        companionId = equippedCompanionId,
+                        fertilizerActive = fertilizerActive,
+                        modifier = Modifier
+                            .size(86.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = todayTreeStage.title,
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrismColors.TextPrimary
+                            )
+                            PrismBadge(
+                                text = "$focusPoints pts",
+                                accent = PrismColors.WarningAmber
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(2.dp))
+                        val unusedH = unusedMinutesToday / 60
+                        val unusedM = unusedMinutesToday % 60
+                        Text(
+                            text = if (unusedMinutesToday >= FocusTreeGameEngine.UNUSED_REWARD_THRESHOLD_MINUTES) {
+                                "${unusedH}h ${unusedM}m unused today • 5h+ store bonus unlocked!"
+                            } else {
+                                "${unusedH}h ${unusedM}m / 5h 00m unused today to earn +100 pts"
+                            },
+                            fontSize = 11.sp,
+                            color = PrismColors.TextSecondary
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            QuickPillButton(
+                                icon = Icons.Rounded.Park,
+                                label = "My Tree",
+                                accent = PrismColors.AccentTeal,
+                                onClick = { onOpenFocusTree(0) }
+                            )
+                            QuickPillButton(
+                                icon = Icons.Rounded.ShoppingBag,
+                                label = "Store",
+                                accent = PrismColors.WarningAmber,
+                                onClick = { onOpenFocusTree(2) }
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -224,6 +402,12 @@ fun DashboardScreen(
                             label = "Screen Time",
                             accent = PrismColors.AccentBlue,
                             onClick = onOpenScreenTime
+                        )
+                        QuickPillButton(
+                            icon = Icons.Rounded.EditNote,
+                            label = "Lists",
+                            accent = PrismColors.AccentTeal,
+                            onClick = onOpenBulkDomains
                         )
                         QuickPillButton(
                             icon = Icons.Rounded.PowerSettingsNew,
