@@ -546,9 +546,9 @@ fun AnimatedFocusTreeCanvas(
             val trunkHighlight = Color(0xFF8C654E)
             val trunkPath = Path().apply {
                 moveTo(cx - trunkBaseW * 0.65f, groundY + 4.dp.toPx())
-                quadraticTo(cx - trunkBaseW * 0.32f, groundY - treeHeight * 0.45f, topX - trunkBaseW * 0.14f, topY)
+                quadraticBezierTo(cx - trunkBaseW * 0.32f, groundY - treeHeight * 0.45f, topX - trunkBaseW * 0.14f, topY)
                 lineTo(topX + trunkBaseW * 0.14f, topY)
-                quadraticTo(cx + trunkBaseW * 0.32f, groundY - treeHeight * 0.45f, cx + trunkBaseW * 0.65f, groundY + 4.dp.toPx())
+                quadraticBezierTo(cx + trunkBaseW * 0.32f, groundY - treeHeight * 0.45f, cx + trunkBaseW * 0.65f, groundY + 4.dp.toPx())
                 close()
             }
             drawPath(
@@ -826,7 +826,7 @@ private fun TreeSegmentPill(
         color = if (selected) PrismColors.AccentTeal.copy(alpha = 0.22f) else Color(0x16FFFFFF),
         border = BorderStroke(
             0.8.dp,
-            if (selected) PrismColors.AccentTeal.copy(alpha = 0.65f) else PrismColors.SubtleGlassBorder
+            if (selected) PrismColors.AccentTeal.copy(alpha = 0.65f) else PrismColors.HairlineBorder
         )
     ) {
         Row(
@@ -877,7 +877,7 @@ private fun StoreFilterChip(label: String, selected: Boolean, onClick: () -> Uni
     Surface(
         shape = RoundedCornerShape(50),
         color = if (selected) PrismColors.AccentBlue.copy(alpha = 0.24f) else Color(0x16FFFFFF),
-        border = BorderStroke(0.75.dp, if (selected) PrismColors.AccentBlue else PrismColors.SubtleGlassBorder),
+        border = BorderStroke(0.75.dp, if (selected) PrismColors.AccentBlue else PrismColors.HairlineBorder),
         modifier = Modifier.clickable(onClick = onClick)
     ) {
         Text(
